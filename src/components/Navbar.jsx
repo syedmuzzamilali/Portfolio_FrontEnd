@@ -75,6 +75,7 @@ const Navbar = ({ isAuthenticated, setIsAuthenticated }) => {
     return (
         <>
             <motion.nav
+                style={{ x: '-50%' }}
                 initial={{ y: -100, opacity: 0 }}
                 animate={{
                     y: isVisible ? 0 : -100,
@@ -82,7 +83,7 @@ const Navbar = ({ isAuthenticated, setIsAuthenticated }) => {
                 }}
                 transition={{ duration: 0.3, ease: 'easeInOut' }}
                      className={
-                     `fixed z-40 left-1/2 transform -translate-x-1/2
+                     `fixed z-40 left-1/2
                          top-4 sm:top-6 md:top-8
                          w-fit max-w-[95vw] sm:max-w-[90vw] px-3 sm:px-4 md:px-6 py-2 sm:py-3
                          bg-paper/95 dark:bg-paper-dark/95 sm:bg-paper/80 sm:dark:bg-paper-dark/90 backdrop-blur-md

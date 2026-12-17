@@ -1044,7 +1044,7 @@ const ProjectsManagement = () => {
                                 await api.delete(`/projects/${editingProject._id}/reports/${report._id}`)
                                 toast.success('Report deleted')
                                 // Refresh the project data
-                                const res = await api.get(`/projects/${editingProject._id}`)
+                                const res = await api.get(`/projects/admin/${editingProject._id}`)
                                 setEditingProject(res.data.project)
                               } catch (err) {
                                 console.error('Delete report error:', err)
@@ -1167,7 +1167,7 @@ const ProjectsManagement = () => {
                               setShowAddReport(false)
                               
                               // Refresh the project data
-                              const projRes = await api.get(`/projects/${editingProject._id}`)
+                              const projRes = await api.get(`/projects/admin/${editingProject._id}`)
                               setEditingProject(projRes.data.project)
                             } catch (err) {
                               console.error('Upload report error:', err)
@@ -1240,7 +1240,7 @@ const ProjectsManagement = () => {
                               setShowAddReport(false)
                               
                               // Refresh the project data
-                              const projRes = await api.get(`/projects/${editingProject._id}`)
+                              const projRes = await api.get(`/projects/admin/${editingProject._id}`)
                               setEditingProject(projRes.data.project)
                             } catch (err) {
                               console.error('Add report link error:', err)
@@ -1296,7 +1296,7 @@ const ProjectsManagement = () => {
                           toast.success(`${files.length} file(s) uploaded`)
                           
                           // Refresh the project data
-                          const projRes = await api.get(`/projects/${editingProject._id}`)
+                          const projRes = await api.get(`/projects/admin/${editingProject._id}`)
                           setEditingProject(projRes.data.project)
                         } catch (err) {
                           console.error('Upload files error:', err)
@@ -1362,7 +1362,7 @@ const ProjectsManagement = () => {
                                 await api.delete(`/projects/${editingProject._id}/files/${file._id}`)
                                 toast.success('File deleted')
                                 // Refresh the project data
-                                const res = await api.get(`/projects/${editingProject._id}`)
+                                const res = await api.get(`/projects/admin/${editingProject._id}`)
                                 setEditingProject(res.data.project)
                               } catch (err) {
                                 console.error('Delete file error:', err)

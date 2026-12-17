@@ -13,7 +13,7 @@ const XIcon = (props) => (
 )
 
 const Hero = ({ data }) => {
-    if (!data) return null
+    data = data || { name: 'Syed Muzzamil Ali', role: 'AI Engineer & Full-Stack Developer', tagline: 'I build web applications with machine learning, language models, and AI agents.' }
 
     const globalAbout = (typeof window !== 'undefined' && window.__PORTFOLIO_DATA?.about) || {}
     const socialLinks = globalAbout.socialLinks || globalAbout.social || data.socialLinks || []
@@ -46,9 +46,9 @@ const Hero = ({ data }) => {
                     </Reveal>
 
                     <Reveal delay={0.4}>
-                        <p className="font-serif text-4xl sm:text-5xl md:text-6xl leading-[0.85] text-ink dark:text-ink-dark tracking-tight">
+                        <h1 className="font-serif text-4xl sm:text-5xl md:text-6xl leading-[0.85] text-ink dark:text-ink-dark tracking-tight">
                             {data?.name || 'Your Name'}
-                        </p>
+                        </h1>
                     </Reveal>
                 </div>
 

@@ -46,7 +46,7 @@ const CertificationsManagement = () => {
   const fetchCertifications = async () => {
     try {
       setLoading(true)
-      const res = await api.get('/admin/certifications')
+      const res = await api.get('/admin/certifications/admin/all')
       setCertifications(res.data.certifications || [])
     } catch (err) {
       console.error('Failed to fetch certifications', err)
@@ -813,7 +813,7 @@ const CertificationsManagement = () => {
                                     await api.delete(`/admin/certifications/${editing._id}/reports/${report._id}`)
                                     toast.success('Document deleted')
                                     // Refresh the certification data
-                                    const res = await api.get(`/admin/certifications/${editing._id}`)
+                                    const res = await api.get(`/admin/certifications/admin/${editing._id}`)
                                     setEditing(res.data.certification)
                                   } catch (err) {
                                     console.error('Delete report error:', err)
@@ -936,7 +936,7 @@ const CertificationsManagement = () => {
                                   setShowAddReport(false)
                                   
                                   // Refresh the certification data
-                                  const certRes = await api.get(`/admin/certifications/${editing._id}`)
+                                  const certRes = await api.get(`/admin/certifications/admin/${editing._id}`)
                                   setEditing(certRes.data.certification)
                                 } catch (err) {
                                   console.error('Upload report error:', err)
@@ -1009,7 +1009,7 @@ const CertificationsManagement = () => {
                                   setShowAddReport(false)
                                   
                                   // Refresh the certification data
-                                  const certRes = await api.get(`/admin/certifications/${editing._id}`)
+                                  const certRes = await api.get(`/admin/certifications/admin/${editing._id}`)
                                   setEditing(certRes.data.certification)
                                 } catch (err) {
                                   console.error('Add report link error:', err)

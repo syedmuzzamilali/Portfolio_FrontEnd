@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { motion, useMotionValue, useTransform } from 'framer-motion';
 import { ExternalLink, Github, Eye, ChevronDown, Code, Award, FileText, Edit, Trash2, EyeOff, ArrowUpRight } from 'lucide-react';
-import { getApiBaseUrl } from '../utils/helpers';
 import TechnologyIcon from './TechnologyIcon';
 import LazyImage from './LazyImage';
 
@@ -83,11 +82,6 @@ const UnifiedCard = ({
         if (type === 'project') {
             if (data.screenshots && data.screenshots.length > 0) {
                 return { type: 'custom', url: data.screenshots[0], alt: data.title };
-            }
-            if (data.liveUrl) {
-                const apiBase = getApiBaseUrl();
-                const screenshotUrl = `${apiBase}/api/v1/public/screenshot?url=${encodeURIComponent(data.liveUrl)}&projectId=${data._id}`;
-                return { type: 'screenshot', url: screenshotUrl, alt: data.title };
             }
             return { type: 'fallback', url: null, alt: 'No preview' };
         } else if (type === 'certificate') {

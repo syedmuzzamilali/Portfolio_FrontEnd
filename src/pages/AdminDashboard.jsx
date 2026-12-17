@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, lazy, Suspense } from 'react'
 import { Navigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
@@ -23,18 +23,18 @@ import {
 import toast from 'react-hot-toast'
 import { authApi as api } from '../services/api'
 import { useTheme } from '../context/ThemeContext'
-import SkillsManagement from '../components/SkillsManagement'
-import InstitutesManagement from '../components/InstitutesManagement'
-import HeroManagement from '../components/HeroManagement'
-import AboutManagement from '../components/AboutManagement'
-import ProjectsManagement from '../components/ProjectsManagement'
-import MessagesApp from '../components/MessagesApp'
-import EducationManagement from '../components/EducationManagement'
-import ExperienceManagement from '../components/ExperienceManagement'
-import ResumeManagement from '../components/ResumeManagement'
-import SettingsManagement from '../components/SettingsManagement'
-import SocialContactManagement from '../components/SocialContactManagement'
-import CertificationsManagement from '../components/CertificationsManagement'
+const SkillsManagement = lazy(() => import('../components/SkillsManagement'))
+const InstitutesManagement = lazy(() => import('../components/InstitutesManagement'))
+const HeroManagement = lazy(() => import('../components/HeroManagement'))
+const AboutManagement = lazy(() => import('../components/AboutManagement'))
+const ProjectsManagement = lazy(() => import('../components/ProjectsManagement'))
+const MessagesApp = lazy(() => import('../components/MessagesApp'))
+const EducationManagement = lazy(() => import('../components/EducationManagement'))
+const ExperienceManagement = lazy(() => import('../components/ExperienceManagement'))
+const ResumeManagement = lazy(() => import('../components/ResumeManagement'))
+const SettingsManagement = lazy(() => import('../components/SettingsManagement'))
+const SocialContactManagement = lazy(() => import('../components/SocialContactManagement'))
+const CertificationsManagement = lazy(() => import('../components/CertificationsManagement'))
 import ErrorBoundary from '../components/ErrorBoundary'
 
 const AdminDashboard = ({ setIsAuthenticated }) => {
@@ -250,7 +250,7 @@ const AdminDashboard = ({ setIsAuthenticated }) => {
       </div>
 
       {/* Sidebar */}
-      <motion.aside
+      <aside
         className={`fixed md:relative z-40 w-64 h-[calc(100%-56px)] md:h-full bg-white/50 dark:bg-surface-dark/50 backdrop-blur-md border-r border-white/40 dark:border-white/10 flex flex-col transition-transform duration-300 ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
           } top-14 md:top-0`}
       >
@@ -298,7 +298,7 @@ const AdminDashboard = ({ setIsAuthenticated }) => {
             <span className="font-sans text-xs sm:text-sm font-medium">Logout</span>
           </button>
         </div>
-      </motion.aside>
+      </aside>
 
       {/* Mobile overlay backdrop */}
       {isMobileMenuOpen && (
@@ -324,7 +324,7 @@ const AdminDashboard = ({ setIsAuthenticated }) => {
               exit={{ opacity: 0, y: -20 }}
               transition={{ duration: 0.3, ease: "easeOut" }}
             >
-              {renderContent()}
+              <Suspense fallback={<p role="status">Loading section?</p>}>{renderContent()}</Suspense>
             </motion.div>
           </AnimatePresence>
         </div>

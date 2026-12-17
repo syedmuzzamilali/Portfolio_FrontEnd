@@ -28,86 +28,32 @@ const Home = () => {
         education: [],
         experience: []
     })
-    const [loading, setLoading] = useState(true)
-
     useEffect(() => {
-        const fetchPortfolioData = async () => {
-            const sleep = (ms) => new Promise((res) => setTimeout(res, ms))
-
-            const fetchWithRetry = async (path, attempts = 3, baseDelay = 500) => {
-                let lastErr
-                for (let i = 0; i < attempts; i++) {
-                    try {
-                        return await api.get(path)
-                    } catch (err) {
-                        lastErr = err
-                        const status = err?.response?.status
-                        // retry only on 429 (Too Many Requests)
-                        if (status === 429 && i < attempts - 1) {
-                            const delay = baseDelay * Math.pow(2, i) // exponential backoff
-                            // small log for visibility
-
-                            console.warn(`Retry ${i + 1} for ${path} after ${delay}ms due to 429`)
-                            // wait and retry
-
-                            await sleep(delay)
-                            continue
-                        }
-                        throw err
-                    }
-                }
-                throw lastErr
-            }
-
+        let active = true
+        const resources = [
+            ['hero', '/hero'], ['about', '/about'], ['projects', '/projects'],
+            ['skills', '/skills'], ['resumes', '/resumes'],
+            ['certifications', '/certifications'], ['education', '/education'],
+            ['experience', '/experience']
+        ]
+        resources.forEach(async ([key, path]) => {
             try {
-                const [heroRes, aboutRes, projectsRes, skillsRes, resumesRes, certificationsRes, educationRes, experienceRes] = await Promise.all([
-                    fetchWithRetry('/hero'),
-                    fetchWithRetry('/about'),
-                    fetchWithRetry('/projects'),
-                    fetchWithRetry('/skills'),
-                    fetchWithRetry('/resumes'),
-                    fetchWithRetry('/certifications'),
-                    fetchWithRetry('/education'),
-                    fetchWithRetry('/experience')
-                ])
-
-                const combinedAbout = { ...(aboutRes?.data?.about || {}), resumes: resumesRes?.data?.resumes || [] }
-                // Expose globally for Footer/simple consumers without prop drilling
-
-                window.__PORTFOLIO_DATA = { about: combinedAbout }
-
-                // Only expose active skills to the public sections
-                const activeSkills = (skillsRes.data.skills || []).filter(skill => skill.isActive !== false)
-
-                setPortfolioData({
-                    hero: heroRes.data.hero,
-                    about: combinedAbout,
-                    projects: projectsRes.data.projects,
-                    skills: activeSkills,
-                    resumes: resumesRes.data.resumes,
-                    certifications: certificationsRes?.data?.certifications || [],
-                    education: educationRes?.data?.education || [],
-                    experience: experienceRes?.data?.experience || []
+                const response = await api.get(path)
+                if (!active) return
+                setPortfolioData(previous => {
+                    const next = { ...previous, [key]: response.data[key] ?? previous[key] }
+                    if (key === 'about' || key === 'resumes') {
+                        next.about = { ...next.about, resumes: next.resumes }
+                        window.__PORTFOLIO_DATA = { about: next.about }
+                    }
+                    return next
                 })
             } catch (error) {
-                // If requests fail (e.g., transient 429), ensure we still pass safe defaults to children
-                console.error('Error fetching portfolio data:', error)
-                setPortfolioData({ hero: null, about: {}, projects: [], skills: [], resumes: [], education: [], experience: [] })
-            } finally {
-                setLoading(false)
+                console.error('Failed to load ' + key, error)
             }
-        }
-
-        fetchPortfolioData()
+        })
+        return () => { active = false }
     }, [])
-
-    if (loading) {
-        return (
-            <div className="min-h-screen flex items-center justify-center bg-paper dark:bg-paper-dark transition-colors duration-300">
-                <div className="animate-spin rounded-full h-16 w-16 sm:h-24 sm:w-24 lg:h-32 lg:w-32 border-b-2 border-ink dark:border-ink-dark"></div>
-            </div>
-        )
-    }
 
     return (
         <div className="pt-16">
@@ -119,6 +65,17 @@ const Home = () => {
                 />
                 <Hero data={portfolioData.hero} />
             </section>
+
+            {/* Projects Section (render only if projects exist) */}
+            {portfolioData.projects && portfolioData.projects.length > 0 && (
+                <section id="projects">
+                    <LazySection minHeight="80vh">
+                        <Suspense fallback={<div className="py-16 flex items-center justify-center"><div className="animate-spin rounded-full h-6 w-6 sm:h-8 sm:w-8 border-b-2 border-ink dark:border-ink-dark"></div></div>}>
+                            <Projects data={portfolioData.projects} skills={portfolioData.skills} />
+                        </Suspense>
+                    </LazySection>
+                </section>
+            )}
 
             {/* About Section */}
             <section id="about">
@@ -160,17 +117,6 @@ const Home = () => {
                                 )}
                             </div>
                         </div>
-                    </LazySection>
-                </section>
-            )}
-
-            {/* Projects Section (render only if projects exist) */}
-            {portfolioData.projects && portfolioData.projects.length > 0 && (
-                <section id="projects">
-                    <LazySection minHeight="80vh">
-                        <Suspense fallback={<div className="py-16 flex items-center justify-center"><div className="animate-spin rounded-full h-6 w-6 sm:h-8 sm:w-8 border-b-2 border-ink dark:border-ink-dark"></div></div>}>
-                            <Projects data={portfolioData.projects} skills={portfolioData.skills} />
-                        </Suspense>
                     </LazySection>
                 </section>
             )}

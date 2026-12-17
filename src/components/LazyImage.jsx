@@ -23,6 +23,25 @@ const LazyImage = ({
   const srcSet = generateSrcSet(src);
   const placeholderSrc = getBlurPlaceholder(src);
 
+  useEffect(() => {
+    if (!src || priority) return;
+    setIsLoaded(false);
+
+    // Start with placeholder
+    setCurrentSrc(placeholderSrc);
+    
+    // And lazy load the high-res
+    const img = new Image();
+    img.src = optimizedSrc;
+    img.srcset = srcSet;
+    img.sizes = sizes;
+    img.onload = () => {
+      setCurrentSrc(optimizedSrc);
+      setIsLoaded(true);
+    };
+    return () => { img.onload = null; };
+  }, [src, optimizedSrc, placeholderSrc, srcSet, sizes, priority]);
+
   // If priority is true, we bypass the lazy loading logic to ensure LCP optimization
   if (priority) {
     return (
@@ -40,23 +59,6 @@ const LazyImage = ({
       </div>
     );
   }
-
-  useEffect(() => {
-    if (!src) return;
-
-    // Start with placeholder
-    setCurrentSrc(placeholderSrc);
-    
-    // And lazy load the high-res
-    const img = new Image();
-    img.src = optimizedSrc;
-    img.srcset = srcSet;
-    img.sizes = sizes;
-    img.onload = () => {
-      setCurrentSrc(optimizedSrc);
-      setIsLoaded(true);
-    };
-  }, [src, optimizedSrc, placeholderSrc, srcSet, sizes]);
 
   return (
     <div className={`relative overflow-hidden ${className}`} style={{ width: width !== 'auto' ? width : undefined, height: height !== 'auto' ? height : undefined }}>

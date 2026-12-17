@@ -41,7 +41,7 @@ const ResumeManagement = () => {
   const fetchResumes = async () => {
     try {
       setLoading(true)
-      const response = await api.get('/resumes')
+      const response = await api.get('/resumes/admin/all')
       setResumes(response.data.resumes)
     } catch (error) {
       console.error('Fetch resumes error:', error)

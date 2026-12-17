@@ -12,6 +12,7 @@ import HeroOrbs from './components/HeroOrbs'
 // Lazy load admin components to reduce initial bundle size
 const AdminLogin = lazy(() => import('./pages/AdminLogin'))
 const AdminDashboard = lazy(() => import('./pages/AdminDashboard'))
+const ProjectDetail = lazy(() => import('./pages/ProjectDetail'))
 
 // Loading fallback
 const PageLoader = () => (
@@ -38,7 +39,7 @@ function App() {
     <ThemeProvider>
       <SEO />
       <div className="min-h-screen bg-paper dark:bg-paper-dark text-ink dark:text-ink-dark relative transition-colors duration-300">
-        <CursorSystem />
+
         <HeroOrbs />
         {!isAdminRoute && (
           <Navbar isAuthenticated={isAuthenticated} setIsAuthenticated={setIsAuthenticated} />
@@ -46,6 +47,7 @@ function App() {
         <main>
           <Routes>
             <Route path="/" element={<Home />} />
+            <Route path="/work/:id" element={<Suspense fallback={<PageLoader />}><ProjectDetail /></Suspense>} />
             <Route
               path="/admin"
               element={

@@ -1,7 +1,6 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ExternalLink, Github, Calendar, Code, Award, FileText, Image, Play, ChevronDown, X, ArrowUpRight, Download, Link, FolderOpen } from 'lucide-react';
-import { getApiBaseUrl } from '../utils/helpers';
 import TechnologyIcon from './TechnologyIcon';
 import { api } from '../services/api';
 
@@ -62,11 +61,6 @@ const UnifiedModal = ({
       const shots = (freshProject && freshProject.screenshots) || data.screenshots;
       if (shots && shots.length > 0) return { type: 'custom', url: shots[0], alt: data.title };
       if (preview && preview.url) return { type: 'screenshot', url: preview.url, alt: data.title };
-      if (data.liveUrl) {
-        const apiBase = getApiBaseUrl();
-        const screenshotUrl = `${apiBase}/api/v1/public/screenshot?url=${encodeURIComponent(data.liveUrl)}&projectId=${data._id}`;
-        return { type: 'screenshot', url: screenshotUrl, alt: data.title };
-      }
       return { type: 'fallback', url: null, alt: 'No preview' };
     } else if (type === 'certificate') {
       if (data.certificateFile?.previewUrl || data.certificateFile?.originalUrl) return { type: 'image', url: data.certificateFile.previewUrl || data.certificateFile.originalUrl, alt: data.title };
@@ -133,6 +127,7 @@ const UnifiedModal = ({
 
                 {/* Overlay Links - Show ALL GitHub and Live URLs */}
                 <div className="absolute bottom-0 left-0 right-0 p-8 bg-gradient-to-t from-ink/90 to-transparent flex flex-wrap justify-center gap-4 pt-20">
+                  {type === 'project' && <a href={`/work/${data._id}`} className="flex items-center px-6 py-3 bg-paper text-ink rounded-full text-sm font-bold shadow-lg">View case study</a>}
                   {/* Show all live URLs */}
                   {type === 'project' && (data.liveUrls?.length > 0 ? data.liveUrls : (data.liveUrl ? [data.liveUrl] : [])).map((url, idx) => (
                     <a

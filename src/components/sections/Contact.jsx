@@ -125,9 +125,7 @@ const Contact = ({ data }) => {
                                 </div>
                                 <div className="min-w-0 flex-1">
                                     <p className="font-sans text-[10px] sm:text-xs font-bold uppercase tracking-widest text-gray dark:text-gray-dark mb-1">Email</p>
-                                    <a href={`mailto:${data?.email}`} className="font-serif text-base sm:text-lg lg:text-xl text-ink dark:text-ink-dark hover:text-accent dark:hover:text-accent-dark transition-colors break-all">
-                                        {data?.email || 'hello@example.com'}
-                                    </a>
+                                    {data?.email && <a href={`mailto:${data.email}`} className="font-serif text-base sm:text-lg lg:text-xl text-ink dark:text-ink-dark hover:text-accent dark:hover:text-accent-dark transition-colors break-all">{data.email}</a>}
                                 </div>
                             </div>
 
@@ -137,9 +135,7 @@ const Contact = ({ data }) => {
                                 </div>
                                 <div className="min-w-0 flex-1">
                                     <p className="font-sans text-[10px] sm:text-xs font-bold uppercase tracking-widest text-gray dark:text-gray-dark mb-1">Phone</p>
-                                    <a href={`tel:${data?.phone}`} className="font-serif text-base sm:text-lg lg:text-xl text-ink dark:text-ink-dark hover:text-accent dark:hover:text-accent-dark transition-colors">
-                                        {data?.phone || '+1 (555) 000-0000'}
-                                    </a>
+                                    {data?.phone && <a href={`tel:${data.phone}`} className="font-serif text-base sm:text-lg lg:text-xl text-ink dark:text-ink-dark hover:text-accent dark:hover:text-accent-dark transition-colors">{data.phone}</a>}
                                 </div>
                             </div>
 
@@ -268,7 +264,7 @@ const Contact = ({ data }) => {
                                     <textarea
                                         id="message"
                                         rows={4}
-                                        {...register('message', { required: 'Message is required' })}
+                                        {...register('message', { required: 'Message is required', minLength: { value: 10, message: 'Please enter at least 10 characters' } })}
                                         className="w-full bg-white/30 dark:bg-surface-elevated border-b border-ink/10 dark:border-ink-dark/10 py-2.5 sm:py-3 px-3 sm:px-4 rounded-t-lg text-ink dark:text-ink-dark font-serif text-base sm:text-lg focus:border-accent dark:focus:border-accent-dark focus:bg-white/50 dark:focus:bg-white/20 focus:outline-none transition-all resize-none placeholder-ink/30 dark:placeholder-ink-dark/30"
                                         placeholder="Tell me about your project..."
                                     />
@@ -313,9 +309,7 @@ const Contact = ({ data }) => {
                             </div>
                             <div className="min-w-0 flex-1">
                                 <p className="font-sans text-[10px] sm:text-xs font-bold uppercase tracking-widest text-gray dark:text-gray-dark mb-1">Email</p>
-                                <a href={`mailto:${data?.email}`} className="font-serif text-base sm:text-lg text-ink dark:text-ink-dark hover:text-accent dark:hover:text-accent-dark transition-colors break-all">
-                                    {data?.email || 'hello@example.com'}
-                                </a>
+                                {data?.email && <a href={`mailto:${data.email}`} className="font-serif text-base sm:text-lg text-ink dark:text-ink-dark hover:text-accent dark:hover:text-accent-dark transition-colors break-all">{data.email}</a>}
                             </div>
                         </div>
 
@@ -325,9 +319,7 @@ const Contact = ({ data }) => {
                             </div>
                             <div className="min-w-0 flex-1">
                                 <p className="font-sans text-[10px] sm:text-xs font-bold uppercase tracking-widest text-gray dark:text-gray-dark mb-1">Phone</p>
-                                <a href={`tel:${data?.phone}`} className="font-serif text-base sm:text-lg text-ink dark:text-ink-dark hover:text-accent dark:hover:text-accent-dark transition-colors">
-                                    {data?.phone || '+1 (555) 000-0000'}
-                                </a>
+                                {data?.phone && <a href={`tel:${data.phone}`} className="font-serif text-base sm:text-lg text-ink dark:text-ink-dark hover:text-accent dark:hover:text-accent-dark transition-colors">{data.phone}</a>}
                             </div>
                         </div>
 

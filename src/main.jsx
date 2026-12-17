@@ -57,7 +57,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
   }
 
   // Fetch site settings on startup and update document title/favicon
-  ; (async function applySiteSettings() {
+  (async function applySiteSettings() {
     try {
       const res = await publicApi.get('/settings')
       const settings = res?.data?.settings

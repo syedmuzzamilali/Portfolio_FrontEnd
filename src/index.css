@@ -57,7 +57,7 @@
     background-color: var(--bg-paper);
     color: var(--text-ink);
     @apply font-sans antialiased overflow-x-hidden;
-    cursor: none;
+
     transition: background-color 0.3s ease, color 0.3s ease;
   }
 
@@ -287,4 +287,8 @@
 
 .dark ::-webkit-scrollbar-thumb:hover {
   background-color: var(--text-accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
 }
