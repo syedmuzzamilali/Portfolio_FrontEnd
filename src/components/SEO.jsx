@@ -1,41 +1,12 @@
 import { useState, useEffect } from 'react'
 import { Helmet } from 'react-helmet-async'
-import { api as publicApi } from '../services/api'
 
 const SEO = ({ title: propTitle, description: propDescription, keywords: propKeywords, image: propImage, type = 'website' }) => {
-    const [settings, setSettings] = useState(null)
-    const [loading, setLoading] = useState(true)
-
+    const [settings, setSettings] = useState(() => window.__SITE_SETTINGS__)
     useEffect(() => {
-        const fetchSettings = async () => {
-            try {
-                // Check if settings were already loaded in main.jsx
-                if (window.__SITE_SETTINGS__) {
-                    setSettings(window.__SITE_SETTINGS__)
-                    setLoading(false)
-                    return
-                }
-
-                const res = await publicApi.get('/settings')
-                if (res.data?.settings) {
-                    setSettings(res.data.settings)
-                }
-            } catch (error) {
-                console.error('Failed to fetch SEO settings:', error)
-            } finally {
-                setLoading(false)
-            }
-        }
-
-        fetchSettings()
-
-        // Listen for updates from settings page
-        const handleUpdate = (e) => {
-            if (e.detail) {
-                setSettings(e.detail)
-            }
-        }
+        const handleUpdate = event => setSettings(event.detail)
         window.addEventListener('site-settings-updated', handleUpdate)
+        setSettings(window.__SITE_SETTINGS__)
         return () => window.removeEventListener('site-settings-updated', handleUpdate)
     }, [])
 
@@ -43,7 +14,7 @@ const SEO = ({ title: propTitle, description: propDescription, keywords: propKey
 
     // Use site title when available. If backend/settings are not reachable,
     // fall back to the page title (propTitle) so the page still shows a meaningful title.
-    const title = site?.title || propTitle || 'Syed Muzzamil Ali - Full Stack Developer & AI Engineer Portfolio'
+    const title = propTitle || site?.title || 'Syed Muzzamil Ali - Full Stack Developer & AI Engineer Portfolio'
 
     const description = propDescription || seo?.description || site?.description || 'Portfolio of Syed Muzzamil Ali - Full Stack Developer specializing in React, Node.js, MongoDB, AWS, and modern web technologies. Explore my projects, skills, and professional journey.'
 

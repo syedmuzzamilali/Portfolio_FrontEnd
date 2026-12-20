@@ -53,7 +53,7 @@ const EducationManagement = () => {
   const fetchEducation = async () => {
     try {
       setLoading(true)
-      const response = await api.get('/education')
+      const response = await api.get('/education/admin/all')
       setEducation(response.data.education)
     } catch (error) {
       console.error('Fetch education error:', error)

@@ -1,6 +1,6 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Plus, Edit, Trash2, Search, RefreshCw, ExternalLink, Download, Upload, AlertCircle, Eye, EyeOff, FileText, Link, FolderOpen } from 'lucide-react'
+import { Plus, Edit, Trash2, Search, RefreshCw, ExternalLink, Download, Upload, AlertCircle, Eye, EyeOff, FileText, Link } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { authApi as api } from '../services/api'
 import StickyActionBar from './StickyActionBar'
@@ -11,6 +11,8 @@ const CertificationsManagement = () => {
   const [isCreating, setIsCreating] = useState(false)
   const [editing, setEditing] = useState(null)
   const [search, setSearch] = useState('')
+  const [page, setPage] = useState(1)
+  const [pages, setPages] = useState(0)
   const [extractedData, setExtractedData] = useState(null)
   const [isExtracting, setIsExtracting] = useState(false)
   const [uploadProgress, setUploadProgress] = useState(0)
@@ -39,22 +41,33 @@ const CertificationsManagement = () => {
   const [uploadingReport, setUploadingReport] = useState(false)
   const [newReport, setNewReport] = useState({ title: '', description: '', type: 'file', link: { url: '', platform: '', title: '' } })
 
-  useEffect(() => {
-    fetchCertifications()
-  }, [])
-
-  const fetchCertifications = async () => {
+  const fetchCertifications = useCallback(async signal => {
     try {
       setLoading(true)
-      const res = await api.get('/admin/certifications/admin/all')
+      const res = await api.get('/admin/certifications/admin/all', {
+        params: { page, search },
+        signal
+      })
+      if (signal?.aborted) return
       setCertifications(res.data.certifications || [])
+      const available = res.data.pagination.pages
+      setPages(available)
+      if (page > Math.max(1, available)) setPage(Math.max(1, available))
     } catch (err) {
-      console.error('Failed to fetch certifications', err)
-      toast.error('Failed to fetch certifications')
+      if (!signal?.aborted) toast.error('Failed to fetch certifications')
     } finally {
-      setLoading(false)
+      if (!signal?.aborted) setLoading(false)
     }
-  }
+  }, [page, search])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    const timer = setTimeout(() => fetchCertifications(controller.signal), 250)
+    return () => {
+      clearTimeout(timer)
+      controller.abort()
+    }
+  }, [fetchCertifications])
 
   const resetForm = () => {
     setFormData({
@@ -314,24 +327,6 @@ const CertificationsManagement = () => {
     }
   }
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center py-12">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
-      </div>
-    )
-  }
-
-  const filtered = certifications.filter(c => {
-    if (!search) return true
-    const s = search.toLowerCase()
-    return (
-      (c.title || '').toLowerCase().includes(s) ||
-      (c.issuer || '').toLowerCase().includes(s) ||
-      (c.issuingAuthority || '').toLowerCase().includes(s) ||
-      (c.credentialId || '').toLowerCase().includes(s)
-    )
-  })
 
   return (
     <div className="space-y-8">
@@ -342,7 +337,7 @@ const CertificationsManagement = () => {
         </h2>
         <div className="flex gap-3">
           <button
-            onClick={fetchCertifications}
+            onClick={() => fetchCertifications()}
             className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 dark:bg-gray-800 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700 transition-colors"
           >
             <RefreshCw className="w-4 h-4" />
@@ -367,7 +362,7 @@ const CertificationsManagement = () => {
         <input
           type="text"
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => { setSearch(e.target.value); setPage(1) }}
           placeholder="Search by title, issuer, or credential ID..."
           className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none transition"
         />
@@ -1036,7 +1031,7 @@ const CertificationsManagement = () => {
 
       {/* Certificates List */}
       <div className="grid gap-6">
-        {filtered.length === 0 && !isCreating ? (
+        {loading ? <p role="status">Loading certifications…</p> : certifications.length === 0 && !isCreating ? (
           <div className="text-center py-12 bg-gray-50 dark:bg-gray-800 rounded-lg border-2 border-dashed border-gray-300 dark:border-gray-600">
             <p className="text-gray-500 dark:text-gray-400 mb-4">No certificates found</p>
             <button
@@ -1048,7 +1043,7 @@ const CertificationsManagement = () => {
             </button>
           </div>
         ) : (
-          filtered.filter(Boolean).map((cert, idx) => (
+          certifications.filter(Boolean).map((cert, idx) => (
             <motion.div
               key={cert?._id || idx}
               layout
@@ -1215,6 +1210,11 @@ const CertificationsManagement = () => {
           onSave={() => formRef.current?.requestSubmit()}
         />
       )}
+      {pages > 1 && <nav aria-label="Certification pages" className="flex items-center justify-between gap-3">
+        <button type="button" className="btn-secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
+        <span className="text-sm">Page {page} of {pages}</span>
+        <button type="button" className="btn-secondary" disabled={page >= pages} onClick={() => setPage(page + 1)}>Next</button>
+      </nav>}
     </div>
   )
 }

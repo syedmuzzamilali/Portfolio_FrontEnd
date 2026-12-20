@@ -1,16 +1,19 @@
 import { useState, useEffect, useRef } from 'react'
 import { motion } from 'framer-motion'
+import { useSearchParams } from 'react-router-dom'
 import { Plus, Edit, Trash2, Search, RefreshCw, ExternalLink, Github, Eye, EyeOff, FileText, Link, Download, Upload, FolderOpen } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { authApi as api } from '../services/api'
 import StickyActionBar from './StickyActionBar'
+import { projectLinks } from '../utils/helpers'
 
 const ProjectsManagement = () => {
   const [projects, setProjects] = useState([])
   const [institutes, setInstitutes] = useState([])
   const [educationList, setEducationList] = useState([])
   const [loading, setLoading] = useState(true)
-  const [isCreating, setIsCreating] = useState(false)
+  const [params, setParams] = useSearchParams()
+  const [isCreating, setIsCreating] = useState(() => params.get('new') === '1')
   const [editingProject, setEditingProject] = useState(null)
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedCategory, setSelectedCategory] = useState('all')
@@ -21,7 +24,7 @@ const ProjectsManagement = () => {
     technologies: [],
     featuredTechnologies: [],
     githubUrls: [],
-    liveUrls: [],
+    liveUrls: [''],
     screenshots: [],
     featured: false,
     subcategories: [],
@@ -41,7 +44,6 @@ const ProjectsManagement = () => {
   const projectFileInputRef = useRef(null)
   const [categoryOptions, setCategoryOptions] = useState(['academic', 'personal', 'work'])
   const [newCategoryName, setNewCategoryName] = useState('')
-  const [refreshing, setRefreshing] = useState({})
   const [uploadingReport, setUploadingReport] = useState(false)
   const [uploadingFile, setUploadingFile] = useState(false)
   const [expandedTechs, setExpandedTechs] = useState({})
@@ -59,6 +61,17 @@ const ProjectsManagement = () => {
     fetchEducation()
     fetchCategories()
   }, [])
+
+  useEffect(() => {
+    if (isCreating && !loading) formRef.current?.querySelector('#project-title')?.focus()
+  }, [isCreating, loading])
+
+  const clearCreateLink = () => {
+    if (!params.has('new')) return
+    const next = new URLSearchParams(params)
+    next.delete('new')
+    setParams(next, { replace: true })
+  }
 
   const fetchCategories = async () => {
     try {
@@ -93,7 +106,7 @@ const ProjectsManagement = () => {
   const fetchProjects = async () => {
     try {
       setLoading(true)
-      const response = await api.get('/projects')
+      const response = await api.get('/projects/admin/all')
       setProjects(response.data.projects)
     } catch (error) {
       console.error('Fetch projects error:', error)
@@ -122,7 +135,7 @@ const ProjectsManagement = () => {
           }
           if (precision === 'month') {
             // val expected as YYYY-MM
-            const iso = String(val).length === 7 ? `${val}-01` : `${val}-01`
+            const iso = `${val}-01`
             const d = new Date(iso)
             const label = d.toLocaleString(undefined, { month: 'short', year: 'numeric' })
             return { date: iso, label, precision: 'month' }
@@ -139,10 +152,10 @@ const ProjectsManagement = () => {
       const startPrepared = prepareDateField(projectData.startDate, projectData.startPrecision)
       const endPrepared = prepareDateField(projectData.endDate, projectData.endPrecision)
       if (startPrepared.date) projectData.startDate = startPrepared.date
-      if (startPrepared.label) projectData.startLabel = startPrepared.label
+      projectData.startLabel = startPrepared.label || ''
       if (startPrepared.precision) projectData.startPrecision = startPrepared.precision
       if (endPrepared.date) projectData.endDate = endPrepared.date
-      if (endPrepared.label) projectData.endLabel = endPrepared.label
+      projectData.endLabel = endPrepared.label || ''
       if (endPrepared.precision) projectData.endPrecision = endPrepared.precision
       // Remove end dates if project is ongoing
       if (projectData.isCurrent) {
@@ -153,11 +166,12 @@ const ProjectsManagement = () => {
 
       // normalize URL arrays
       projectData.githubUrls = (projectData.githubUrls || []).map(u => String(u || '').trim()).filter(Boolean)
+      projectData.screenshots = projectData.screenshots.map(url => url.trim()).filter(Boolean)
       projectData.liveUrls = (projectData.liveUrls || []).map(u => String(u || '').trim()).filter(Boolean)
 
       // keep legacy single fields for backward compatibility (first item)
-      if (projectData.githubUrls && projectData.githubUrls.length) projectData.githubUrl = projectData.githubUrls[0]
-      if (projectData.liveUrls && projectData.liveUrls.length) projectData.liveUrl = projectData.liveUrls[0]
+      projectData.githubUrl = projectData.githubUrls[0] || ''
+      projectData.liveUrl = projectData.liveUrls[0] || ''
 
       // Normalize linkedInstitutes: prefer institute _id when available, else keep string
       if (projectData.linkedInstitutes && projectData.linkedInstitutes.length) {
@@ -177,11 +191,7 @@ const ProjectsManagement = () => {
       }
 
       if (editingProject) {
-        // Avoid sending empty technologies array on update (backend validation requires at least one if present)
-        const updatePayload = { ...projectData }
-        if (!updatePayload.technologies || (Array.isArray(updatePayload.technologies) && updatePayload.technologies.length === 0)) {
-          delete updatePayload.technologies
-        }
+        const updatePayload = { ...projectData, expectedUpdatedAt: editingProject.updatedAt }
         if ((updatePayload.category || editingProject.category) !== 'academic') {
           delete updatePayload.academicScale
         } else if (!updatePayload.academicScale) {
@@ -194,9 +204,8 @@ const ProjectsManagement = () => {
 
         // Ensure isCurrent updates clear end dates when set
         if (updatePayload.isCurrent) {
-          delete updatePayload.endDate
-          delete updatePayload.endLabel
-          delete updatePayload.endPrecision
+          updatePayload.endDate = null
+          updatePayload.endLabel = ''
         }
         await api.put(`/projects/${editingProject._id}`, updatePayload)
         toast.success('Project updated successfully')
@@ -219,6 +228,7 @@ const ProjectsManagement = () => {
       }
 
       setIsCreating(false)
+      clearCreateLink()
       setEditingProject(null)
       resetForm()
       fetchProjects()
@@ -234,6 +244,7 @@ const ProjectsManagement = () => {
   }
 
   const handleEdit = (project) => {
+    const liveUrls = projectLinks(project.liveUrls, project.liveUrl)
     setEditingProject(project)
     setShowAddReport(false)
     setNewReport({ title: '', description: '', type: 'file', link: { url: '', platform: '', title: '' } })
@@ -243,8 +254,8 @@ const ProjectsManagement = () => {
       longDescription: project.longDescription || '',
       technologies: project.technologies || [],
       featuredTechnologies: project.featuredTechnologies || [],
-      githubUrls: project.githubUrls || (project.githubUrl ? [project.githubUrl] : []),
-      liveUrls: project.liveUrls || (project.liveUrl ? [project.liveUrl] : []),
+      githubUrls: projectLinks(project.githubUrls, project.githubUrl),
+      liveUrls: liveUrls.length ? liveUrls : [''],
       screenshots: project.screenshots || [],
       featured: project.featured || false,
       category: project.category || 'personal',
@@ -268,25 +279,9 @@ const ProjectsManagement = () => {
     setIsCreating(true)
   }
 
-  const refreshProject = async (projectId, onlyChanged = false) => {
-    setRefreshing(prev => ({ ...prev, [projectId]: true }))
-    try {
-      // Use admin route explicitly
-      const url = `/admin/projects/${projectId}/refresh-screenshot${onlyChanged ? '?onlyChanged=true' : ''}`
-      const res = await api.post(url)
-      toast.success(res?.data?.message || 'Screenshot refreshed')
-      await fetchProjects()
-    } catch (error) {
-      console.error('Refresh screenshot error:', error)
-      toast.error(error?.response?.data?.message || 'Failed to refresh screenshot')
-    } finally {
-      setRefreshing(prev => ({ ...prev, [projectId]: false }))
-    }
-  }
-
   const handleToggleActive = async (project) => {
     try {
-      const updatedProject = { ...project, isActive: !project.isActive }
+      const updatedProject = { isActive: project.isActive === false }
       await api.put(`/projects/${project._id}`, updatedProject)
       toast.success(`Project ${updatedProject.isActive ? 'visible' : 'hidden'}`)
       fetchProjects()
@@ -316,7 +311,7 @@ const ProjectsManagement = () => {
       technologies: [],
       featuredTechnologies: [],
       githubUrls: [],
-      liveUrls: [],
+      liveUrls: [''],
       screenshots: [],
       featured: false,
       subcategories: [],
@@ -334,6 +329,7 @@ const ProjectsManagement = () => {
 
   const cancelEdit = () => {
     setIsCreating(false)
+    clearCreateLink()
     setEditingProject(null)
     setShowAddReport(false)
     setNewReport({ title: '', description: '', type: 'file', link: { url: '', platform: '', title: '' } })
@@ -432,7 +428,7 @@ const ProjectsManagement = () => {
 
   return (
     <div className="space-y-8">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Projects Management</h2>
         <div className="flex gap-4">
           <button
@@ -453,13 +449,14 @@ const ProjectsManagement = () => {
       </div>
 
       {/* Search and Filter */}
-      <div className="flex gap-4">
-        <div className="flex-1">
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <div className="min-w-0 flex-1">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
             <input
               type="text"
-              placeholder="Search projects..."
+              placeholder="Search projects…"
+              aria-label="Search projects"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="input-field pl-10"
@@ -469,7 +466,8 @@ const ProjectsManagement = () => {
         <select
           value={selectedCategory}
           onChange={(e) => setSelectedCategory(e.target.value)}
-          className="input-field w-48"
+          className="input-field w-full sm:w-48"
+          aria-label="Filter projects by category"
         >
           <option value="all">All Categories</option>
           {categoryOptions.map(category => (
@@ -492,14 +490,14 @@ const ProjectsManagement = () => {
             {editingProject ? 'Edit Project' : 'Create New Project'}
           </h3>
 
-          <form ref={formRef} onSubmit={handleSubmit} className="space-y-6">
-            {/* Basic Information */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <form ref={formRef} onSubmit={handleSubmit} onInvalidCapture={event => { const details = event.target.closest('details'); if (details) details.open = true }} className="space-y-6">
+            <div className="grid gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" htmlFor="project-title">
                   Title *
                 </label>
                 <input
+                  id="project-title"
                   type="text"
                   value={formData.title}
                   onChange={(e) => setFormData({ ...formData, title: e.target.value })}
@@ -508,6 +506,111 @@ const ProjectsManagement = () => {
                 />
               </div>
 
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" htmlFor="project-summary">
+                  Summary *
+                </label>
+                <textarea
+                  id="project-summary"
+                  value={formData.description}
+                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                  className="input-field resize-y w-full min-w-0"
+                  rows="3"
+                  required
+                />
+              </div>
+
+            </div>
+            <div className="grid items-start gap-5 lg:grid-cols-2">
+            {/* Preview Images */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Cover screenshot <span className="font-normal">(optional)</span></label>
+              <p className="mb-3 text-sm text-gray-700 dark:text-gray-300">The first image is the project cover. Extra images are shown alongside the live preview.</p>
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  ref={uploadInputRef}
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  className="hidden"
+                  onChange={async (e) => {
+                    const files = Array.from(e.target.files || [])
+                    if (!files.length) return
+                    try {
+                      for (const file of files) {
+                        const fd = new FormData()
+                        fd.append('image', file)
+                        const res = await api.post('/upload/projects/image', fd, { headers: { 'Content-Type': 'multipart/form-data' } })
+                        const url = res.data?.url
+                        if (url) setFormData(prev => ({ ...prev, screenshots: [...(prev.screenshots || []), url] }))
+                      }
+                      toast.success('Image(s) uploaded')
+                    } catch (err) {
+                      console.error('Upload preview error', err)
+                      toast.error(err?.response?.data?.message || 'Failed to upload image')
+                    } finally {
+                      if (uploadInputRef.current) uploadInputRef.current.value = ''
+                    }
+                  }}
+                />
+                <button type="button" className="btn-secondary" onClick={() => uploadInputRef.current?.click()}>Upload Image</button>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => addArrayItem('screenshots', '')}
+                >Add by URL</button>
+              </div>
+              {(formData.screenshots || []).map((url, index) => (
+                <div key={index} className="mt-3 flex flex-wrap items-center gap-2">
+                  {url && <img src={url} alt="" className="h-12 w-20 rounded object-cover object-top" />}
+                  <input
+                    type="url"
+                    aria-label={`Screenshot ${index + 1} URL`}
+                    placeholder="https://example.com/screenshot.png"
+                    className="input-field min-w-0 flex-1"
+                    value={url}
+                    onChange={event => updateArrayItem('screenshots', index, event.target.value)}
+                  />
+                  {index === 0 ? <span className="text-xs">Cover</span> : (
+                    <button type="button" className="btn-secondary" disabled={!url} onClick={() =>
+                      setFormData(previous => ({
+                        ...previous,
+                        screenshots: [previous.screenshots[index], ...previous.screenshots.filter((_, position) => position !== index)]
+                      }))
+                    }>Use as cover</button>
+                  )}
+                  <button type="button" className="btn-secondary" onClick={() => removeArrayItem('screenshots', index)}>Remove</button>
+                </div>
+              ))}
+            </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Live website</label>
+                <p className="mb-2 text-sm text-gray dark:text-gray-dark">An HTTPS link enables the embedded preview on the public portfolio.</p>
+                <div className="space-y-2">
+                  {(formData.liveUrls || []).map((url, i) => (
+                    <div key={`live-${i}`} className="flex gap-2">
+                      <input
+                        type="url"
+                        aria-label={`Live website URL ${i + 1}`}
+                        value={url}
+                        onChange={(e) => updateArrayItem('liveUrls', i, e.target.value)}
+                        className="input-field min-w-0 flex-1"
+                        placeholder="https://your-project.com"
+                      />
+                      <button type="button" aria-label={`Remove live website URL ${i + 1}`} onClick={() => removeArrayItem('liveUrls', i)} className="p-2 text-red-600 hover:text-red-700 transition-colors">✕</button>
+                    </div>
+                  ))}
+                  <button type="button" onClick={() => addArrayItem('liveUrls', '')} className="btn-secondary flex items-center text-sm"><Plus className="w-4 h-4 mr-1" /> Add Live URL</button>
+                </div>
+              </div>
+            </div>
+
+            <details className="rounded-xl border border-ink/15 bg-paper/30 dark:border-white/15 dark:bg-paper-dark/35">
+              <summary className="cursor-pointer rounded-xl px-4 py-3 text-sm font-semibold focus-visible:outline focus-visible:outline-2">Advanced details</summary>
+              <div className="space-y-6 border-t border-ink/10 px-4 py-4 dark:border-white/10">
+            {/* Basic Information */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                   Category
@@ -715,19 +818,6 @@ const ProjectsManagement = () => {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="md:col-span-2">
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  Description *
-                </label>
-                <textarea
-                  value={formData.description}
-                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                  className="input-field resize-y w-full min-w-0"
-                  rows="6"
-                  required
-                />
-              </div>
-
-              <div className="md:col-span-2">
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                   Long Description
                 </label>
                 <textarea
@@ -831,8 +921,6 @@ const ProjectsManagement = () => {
               </div>
             )}
 
-            {/* URLs */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">GitHub URLs</label>
                 <div className="space-y-2">
@@ -851,92 +939,6 @@ const ProjectsManagement = () => {
                   <button type="button" onClick={() => addArrayItem('githubUrls', '')} className="btn-secondary flex items-center text-sm"><Plus className="w-4 h-4 mr-1" /> Add GitHub URL</button>
                 </div>
               </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Live URLs</label>
-                <div className="space-y-2">
-                  {(formData.liveUrls || []).map((url, i) => (
-                    <div key={`live-${i}`} className="flex gap-2">
-                      <input
-                        type="url"
-                        value={url}
-                        onChange={(e) => updateArrayItem('liveUrls', i, e.target.value)}
-                        className="input-field flex-1"
-                        placeholder="https://your-project.com"
-                      />
-                      <button type="button" onClick={() => removeArrayItem('liveUrls', i)} className="p-2 text-red-600 hover:text-red-700 transition-colors">✕</button>
-                    </div>
-                  ))}
-                  <button type="button" onClick={() => addArrayItem('liveUrls', '')} className="btn-secondary flex items-center text-sm"><Plus className="w-4 h-4 mr-1" /> Add Live URL</button>
-                </div>
-              </div>
-            </div>
-
-            {/* Preview Images */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Preview Images</label>
-              <div className="flex flex-wrap gap-3 mb-3">
-                {(formData.screenshots || []).map((url, i) => (
-                  <div key={`shot-${i}`} className="relative w-28 h-20 rounded overflow-hidden border border-gray-200 dark:border-gray-700">
-                    <img src={url} alt={`screenshot-${i}`} className="w-full h-full object-cover" />
-                    <button type="button" onClick={() => removeArrayItem('screenshots', i)} className="absolute top-1 right-1 bg-black/60 text-white rounded px-1 text-xs">×</button>
-                  </div>
-                ))}
-                {(!formData.screenshots || formData.screenshots.length === 0) && (
-                  <span className="text-xs text-gray-500">No images uploaded yet</span>
-                )}
-              </div>
-              <div className="flex gap-2 items-center">
-                <input
-                  ref={uploadInputRef}
-                  type="file"
-                  accept="image/*"
-                  multiple
-                  className="hidden"
-                  onChange={async (e) => {
-                    const files = Array.from(e.target.files || [])
-                    if (!files.length) return
-                    try {
-                      for (const file of files) {
-                        const fd = new FormData()
-                        fd.append('image', file)
-                        const res = await api.post('/upload/projects/image', fd, { headers: { 'Content-Type': 'multipart/form-data' } })
-                        const url = res.data?.url
-                        if (url) setFormData(prev => ({ ...prev, screenshots: [...(prev.screenshots || []), url] }))
-                      }
-                      toast.success('Image(s) uploaded')
-                    } catch (err) {
-                      console.error('Upload preview error', err)
-                      toast.error(err?.response?.data?.message || 'Failed to upload image')
-                    } finally {
-                      if (uploadInputRef.current) uploadInputRef.current.value = ''
-                    }
-                  }}
-                />
-                <button type="button" className="btn-secondary" onClick={() => uploadInputRef.current?.click()}>Upload Image</button>
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  onClick={() => addArrayItem('screenshots', '')}
-                >Add by URL</button>
-              </div>
-              {/* If adding by URL, allow editing inline */}
-              {(formData.screenshots || []).map((url, i) => (
-                url === '' ? (
-                  <div key={`shot-edit-${i}`} className="mt-2 flex gap-2">
-                    <input
-                      type="url"
-                      placeholder="https://image.url/preview.jpg"
-                      className="input-field flex-1"
-                      value={url}
-                      onChange={(e) => updateArrayItem('screenshots', i, e.target.value)}
-                    />
-                    <button type="button" className="btn-secondary" onClick={() => removeArrayItem('screenshots', i)}>Remove</button>
-                  </div>
-                ) : null
-              ))}
-              <p className="text-xs text-gray-500 mt-2">Project cards no longer show live/preview tags — use the project modal to see live previews. Use the &quot;Ongoing / Present&quot; checkbox to mark projects that are still active.</p>
-            </div>
 
             {/* Tags */}
             <div>
@@ -1477,6 +1479,8 @@ const ProjectsManagement = () => {
               </div>
             </div>
 
+              </div>
+            </details>
             {/* Inline actions removed; use sticky action bar to save/cancel */}
           </form>
         </motion.div>
@@ -1491,11 +1495,14 @@ const ProjectsManagement = () => {
             </div>
           ) : (
             filteredProjects.map((project) => (
-              <div key={project._id} className="p-6 border border-gray-200 dark:border-gray-700 rounded-lg hover:shadow-md transition-shadow">
-                <div className="flex items-start justify-between">
-                  <div className="flex-1">
-                    <div className="flex items-center gap-4 mb-2">
+              <div key={project._id} className="rounded-xl border border-ink/15 p-4 dark:border-white/15 sm:p-5">
+                <div className="flex flex-col items-start justify-between gap-3 sm:flex-row">
+                  <div className="min-w-0 flex-1">
+                    <div className="mb-2 flex flex-wrap items-center gap-2">
                       <h4 className="text-lg font-semibold text-gray-900 dark:text-white">{project.title}</h4>
+                      <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${project.isActive === false ? 'bg-stone-100 text-stone-700 dark:bg-stone-800 dark:text-stone-200' : 'bg-emerald-50 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200'}`}>
+                        {project.isActive === false ? 'Hidden' : 'Visible'}
+                      </span>
                       {project.featured && (
                         <span className="px-2 py-1 text-xs bg-yellow-100 dark:bg-yellow-900 text-yellow-800 dark:text-yellow-200 rounded-md">
                           Featured
@@ -1564,23 +1571,23 @@ const ProjectsManagement = () => {
                     )}
 
                     <div className="flex flex-wrap gap-4 text-sm text-gray-500 dark:text-gray-400">
-                      {(project.githubUrls || (project.githubUrl ? [project.githubUrl] : [])).length > 0 && (
+                      {projectLinks(project.githubUrls, project.githubUrl).length > 0 && (
                         <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-                          {(project.githubUrls || (project.githubUrl ? [project.githubUrl] : [])).map((g, gi) => (
+                          {projectLinks(project.githubUrls, project.githubUrl).map((g, gi) => (
                             <div key={`pg-${project._id}-gh-${gi}`} className="flex items-center gap-1">
                               <Github className="w-4 h-4" />
-                              <a href={g} target="_blank" rel="noopener noreferrer" className="text-primary-600 dark:text-primary-400 hover:underline text-sm">{g}</a>
+                              <a href={g} target="_blank" rel="noopener noreferrer" className="text-primary-600 dark:text-primary-400 break-all hover:underline text-sm">{g}</a>
                             </div>
                           ))}
                         </div>
                       )}
 
-                      {(project.liveUrls || (project.liveUrl ? [project.liveUrl] : [])).length > 0 && (
+                      {projectLinks(project.liveUrls, project.liveUrl).length > 0 && (
                         <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-                          {(project.liveUrls || (project.liveUrl ? [project.liveUrl] : [])).map((l, li) => (
+                          {projectLinks(project.liveUrls, project.liveUrl).map((l, li) => (
                             <div key={`pg-${project._id}-live-${li}`} className="flex items-center gap-1">
                               <ExternalLink className="w-4 h-4" />
-                              <a href={l} target="_blank" rel="noopener noreferrer" className="text-primary-600 dark:text-primary-400 hover:underline text-sm">{l}</a>
+                              <a href={l} target="_blank" rel="noopener noreferrer" className="text-primary-600 dark:text-primary-400 break-all hover:underline text-sm">{l}</a>
                             </div>
                           ))}
                         </div>
@@ -1601,58 +1608,21 @@ const ProjectsManagement = () => {
                       ) : null}
                     </div>
 
-                    <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-gray-500 dark:text-gray-400">
-                      <span>
-                        Preview: {project.screenshotUpdatedAt ? new Date(project.screenshotUpdatedAt).toLocaleString() : 'never'}
-                      </span>
-                      {((project.liveUrls && project.liveUrls.length) || project.liveUrl) ? (
-                        <div className="flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => refreshProject(project._id, false)}
-                            disabled={!!refreshing[project._id]}
-                            className="btn-secondary flex items-center h-7 px-2"
-                            title="Capture a fresh screenshot now"
-                          >
-                            <RefreshCw className={`w-4 h-4 mr-1 ${refreshing[project._id] ? 'animate-spin' : ''}`} />
-                            Now
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => refreshProject(project._id, true)}
-                            disabled={!!refreshing[project._id]}
-                            className="btn-secondary flex items-center h-7 px-2"
-                            title="Refresh only if site changed (ETag/Last-Modified)"
-                          >
-                            <RefreshCw className={`w-4 h-4 mr-1 ${refreshing[project._id] ? 'animate-spin' : ''}`} />
-                            If changed
-                          </button>
-                        </div>
-                      ) : (
-                        <span className="italic">No live URL</span>
-                      )}
-                    </div>
                   </div>
 
-                  <div className="flex gap-2 ml-4">
-                    <button
-                      onClick={() => handleToggleActive(project)}
-                      className="p-2 text-gray-600 dark:text-gray-400 hover:text-primary-600 dark:hover:text-primary-400 transition-colors"
-                      title={project.isActive ? 'Hide project' : 'Show project'}
-                    >
-                      {project.isActive ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
+                  <div className="flex shrink-0 flex-wrap items-center gap-2">
+                    <button type="button" onClick={() => handleEdit(project)} className="btn-secondary inline-flex min-h-10 items-center gap-1.5">
+                      <Edit className="h-4 w-4" aria-hidden="true" /> Edit
                     </button>
-                    <button
-                      onClick={() => handleEdit(project)}
-                      className="p-2 text-gray-600 dark:text-gray-400 hover:text-primary-600 dark:hover:text-primary-400 transition-colors"
-                      title="Edit project"
-                    >
-                      <Edit className="w-4 h-4" />
+                    <button type="button" onClick={() => handleToggleActive(project)} className="btn-secondary inline-flex min-h-10 items-center gap-1.5">
+                      {project.isActive === false ? <Eye className="h-4 w-4" aria-hidden="true" /> : <EyeOff className="h-4 w-4" aria-hidden="true" />}
+                      {project.isActive === false ? 'Show' : 'Hide'}
                     </button>
                     <button
                       onClick={() => handleDelete(project._id)}
                       className="p-2 text-gray-600 dark:text-gray-400 hover:text-red-600 dark:hover:text-red-400 transition-colors"
                       title="Delete project"
+                      aria-label={`Delete ${project.title}`}
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>

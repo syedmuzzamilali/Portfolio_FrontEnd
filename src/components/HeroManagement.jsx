@@ -1,9 +1,8 @@
 import { useState, useRef, useEffect } from 'react'
 import { motion } from 'framer-motion'
-import { Upload, Edit, Save, X, Camera, Image as ImageIcon } from 'lucide-react'
+import { Upload, Edit, X, Camera, Image as ImageIcon } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { authApi as api } from '../services/api'
-import PhotoCropper from './PhotoCropper'
 import ImageEditor from './ImageEditor'
 import StickyActionBar from './StickyActionBar'
 

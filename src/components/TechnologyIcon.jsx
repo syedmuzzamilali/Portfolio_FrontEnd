@@ -1,4 +1,3 @@
-import React from 'react';
 import {
   SiJavascript, SiTypescript, SiReact, SiNextdotjs, SiNodedotjs, SiExpress, SiPython, SiDjango, SiFlask, SiFastapi,
   SiSpring, SiPhp, SiLaravel, SiHtml5, SiCss3, SiTailwindcss, SiBootstrap, SiSass,
@@ -9,14 +8,14 @@ import {
   SiSlack, SiDiscord, SiMicrosoftteams, SiSkype, SiTelegram, SiWhatsapp,
   SiTrello, SiJira, SiNotion, SiAsana,
   SiShopify, SiMagento, SiWordpress, SiWoocommerce,
-  SiUbuntu, SiCentos, SiRedhat, SiFedora, SiWindows, SiApple, SiLinux, SiAndroid, SiIos,
+  SiUbuntu, SiCentos, SiRedhat, SiFedora, SiWindows, SiApple, SiLinux, SiAndroid,
   SiVuedotjs, SiAngular, SiSvelte, SiNuxtdotjs,
   SiWebpack, SiVite, SiEslint, SiPrettier, SiJest, SiCypress, SiSelenium,
   SiGraphql, SiPostman, SiInsomnia,
   SiNginx, SiApache, SiElasticsearch,
   SiMarkdown, SiJsonwebtokens
 } from 'react-icons/si';
-import { FaJava, FaDatabase, FaCloud, FaMobile, FaFile } from 'react-icons/fa';
+import { FaJava, FaDatabase, FaCloud, FaMobile } from 'react-icons/fa';
 
 const TechnologyIcon = ({ technology, className = "w-4 h-4" }) => {
   // Function to get icon and color based on technology name patterns

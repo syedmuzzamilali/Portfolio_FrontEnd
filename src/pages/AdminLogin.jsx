@@ -1,14 +1,14 @@
 import { useState } from 'react'
-import { Navigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { Lock, Eye, EyeOff } from 'lucide-react'
 import { useForm } from 'react-hook-form'
-import toast from 'react-hot-toast'
-import { api } from '../services/api'
+import { api, setAdminToken } from '../services/api'
 
-const AdminLogin = ({ setIsAuthenticated }) => {
+const AdminLogin = () => {
   const [showPassword, setShowPassword] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
+  const [errorMessage, setErrorMessage] = useState('')
 
   const {
     register,
@@ -18,25 +18,19 @@ const AdminLogin = ({ setIsAuthenticated }) => {
 
   const onSubmit = async (data) => {
     setIsLoading(true)
+    setErrorMessage('')
     try {
       const response = await api.post('/auth/login', data)
-      localStorage.setItem('token', response.data.token)
-      setIsAuthenticated(true)
-      toast.success('Login successful!')
+      setAdminToken(response.data.token)
     } catch (error) {
-      console.error('Login error:', error)
-      toast.error(error.response?.data?.message || 'Login failed')
+      setErrorMessage(error.response?.data?.message || 'Could not sign in. Try again.')
     } finally {
       setIsLoading(false)
     }
   }
 
-  if (localStorage.getItem('token')) {
-    return <Navigate to="/admin" replace />
-  }
-
   return (
-    <div className="min-h-screen flex items-center justify-center bg-paper py-12 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
+    <div className="min-h-screen flex items-center justify-center bg-paper text-ink dark:bg-paper-dark dark:text-ink-dark py-12 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
       {/* Background Elements */}
       <div className="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none">
         <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-accent/5 rounded-full blur-3xl"></div>
@@ -53,19 +47,20 @@ const AdminLogin = ({ setIsAuthenticated }) => {
           <div className="mx-auto h-16 w-16 bg-ink text-paper rounded-full flex items-center justify-center mb-6 shadow-xl">
             <Lock className="h-8 w-8" />
           </div>
-          <h2 className="font-serif text-4xl md:text-5xl text-ink mb-2">
-            Admin Access
-          </h2>
-          <p className="font-sans text-sm text-ink/60 tracking-wide">
-            Enter your credentials to continue
+          <h1 className="font-serif text-4xl md:text-5xl text-ink dark:text-ink-dark mb-2">
+            Portfolio Manager
+          </h1>
+          <p className="font-sans text-sm text-ink/60 dark:text-ink-dark/75 tracking-wide">
+            Sign in to manage your portfolio.
           </p>
         </div>
 
         <div className="bg-white/60 dark:bg-surface-dark backdrop-blur-xl dark:backdrop-blur-none border border-white/70 dark:border-white/[0.06] rounded-2xl sm:rounded-3xl p-8 shadow-lg shadow-black/5 dark:shadow-black/30">
           <form className="space-y-6" onSubmit={handleSubmit(onSubmit)}>
+            {errorMessage && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{errorMessage}</p>}
             <div className="space-y-4">
               <div>
-                <label htmlFor="email" className="block font-sans text-xs font-bold uppercase tracking-widest text-gray mb-2">
+                <label htmlFor="email" className="block font-sans text-xs font-bold uppercase tracking-widest text-gray dark:text-gray-dark mb-2">
                   Email address
                 </label>
                 <input
@@ -80,7 +75,7 @@ const AdminLogin = ({ setIsAuthenticated }) => {
                       message: 'Invalid email address'
                     }
                   })}
-                  className="block w-full px-4 py-3 bg-paper/50 border border-ink/10 rounded-lg focus:ring-2 focus:ring-accent/50 focus:border-accent text-ink placeholder-ink/30 transition-all outline-none"
+                  className="block w-full px-4 py-3 bg-paper/50 dark:bg-paper-dark border border-ink/10 dark:border-white/15 rounded-lg focus:ring-2 focus:ring-accent/50 focus:border-accent text-ink dark:text-ink-dark placeholder-ink/30 dark:placeholder-white/40 transition-all outline-none"
                   placeholder="admin@example.com"
                 />
                 {errors.email && (
@@ -91,7 +86,7 @@ const AdminLogin = ({ setIsAuthenticated }) => {
               </div>
 
               <div>
-                <label htmlFor="password" className="block font-sans text-xs font-bold uppercase tracking-widest text-gray mb-2">
+                <label htmlFor="password" className="block font-sans text-xs font-bold uppercase tracking-widest text-gray dark:text-gray-dark mb-2">
                   Password
                 </label>
                 <div className="relative">
@@ -101,12 +96,13 @@ const AdminLogin = ({ setIsAuthenticated }) => {
                     autoComplete="current-password"
                     required
                     {...register('password', { required: 'Password is required' })}
-                    className="block w-full px-4 py-3 bg-paper/50 border border-ink/10 rounded-lg focus:ring-2 focus:ring-accent/50 focus:border-accent text-ink placeholder-ink/30 transition-all outline-none pr-10"
+                    className="block w-full px-4 py-3 bg-paper/50 dark:bg-paper-dark border border-ink/10 dark:border-white/15 rounded-lg focus:ring-2 focus:ring-accent/50 focus:border-accent text-ink dark:text-ink-dark placeholder-ink/30 dark:placeholder-white/40 transition-all outline-none pr-10"
                     placeholder="••••••••"
                   />
                   <button
                     type="button"
                     className="absolute inset-y-0 right-0 pr-3 flex items-center text-ink/40 hover:text-ink transition-colors"
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
                     onClick={() => setShowPassword(!showPassword)}
                   >
                     {showPassword ? (
@@ -142,6 +138,7 @@ const AdminLogin = ({ setIsAuthenticated }) => {
             </div>
           </form>
         </div>
+        <p className="text-center text-sm"><Link to="/" className="underline underline-offset-4">Back to portfolio</Link></p>
       </motion.div>
     </div>
   )

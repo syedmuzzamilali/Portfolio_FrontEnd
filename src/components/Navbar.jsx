@@ -4,23 +4,24 @@ import { Menu, X, Moon, Sun } from 'lucide-react'
 import { useTheme } from '../context/ThemeContext'
 import { motion, AnimatePresence } from 'framer-motion'
 
-const Navbar = ({ isAuthenticated, setIsAuthenticated }) => {
+const navLinks = [
+    { name: 'Home', href: '#home' },
+    { name: 'About', href: '#about' },
+    { name: 'Experience', href: '#experience-education' },
+    { name: 'Work', href: '#projects' },
+    { name: 'Skills', href: '#skills' },
+    { name: 'Certifications', href: '#certifications' },
+    { name: 'Contact', href: '#contact' },
+]
+
+
+const Navbar = () => {
     const [isOpen, setIsOpen] = useState(false)
     const [activeSection, setActiveSection] = useState('home')
     const [isVisible, setIsVisible] = useState(true)
     const lastScrollY = useRef(0)
     const { darkMode, toggleTheme } = useTheme()
     const [siteSettings, setSiteSettings] = useState(window.__SITE_SETTINGS__ || {})
-
-    const navLinks = [
-        { name: 'Home', href: '#home' },
-        { name: 'About', href: '#about' },
-        { name: 'Experience', href: '#experience-education' },
-        { name: 'Projects', href: '#projects' },
-        { name: 'Skills', href: '#skills' },
-        { name: 'Certifications', href: '#certifications' },
-        { name: 'Contact', href: '#contact' },
-    ]
 
     useEffect(() => {
         const handleScroll = () => {
@@ -64,14 +65,6 @@ const Navbar = ({ isAuthenticated, setIsAuthenticated }) => {
         return () => window.removeEventListener('site-settings-updated', onUpdate)
     }, [])
 
-    const scrollToSection = (href) => {
-        const element = document.querySelector(href)
-        if (element) {
-            element.scrollIntoView({ behavior: 'smooth' })
-        }
-        setIsOpen(false)
-    }
-
     return (
         <>
             <motion.nav
@@ -113,16 +106,16 @@ const Navbar = ({ isAuthenticated, setIsAuthenticated }) => {
                     {navLinks.map((link) => {
                         const isActive = activeSection === link.href.substring(1)
                         return (
-                            <button
+                            <a
                                 key={link.name}
-                                onClick={() => scrollToSection(link.href)}
-                                className={`px-2 lg:px-3 py-1 rounded-full text-[10px] lg:text-xs font-bold uppercase tracking-widest transition-all duration-300 ${isActive
-                                    ? 'text-accent dark:text-accent-dark bg-ink/5 dark:bg-white/10'
+                                href={`/${link.href}`}
+                                className={`px-2 lg:px-3 py-1 rounded-full text-xs font-bold transition-all duration-300 ${isActive
+                                    ? 'text-accent-strong dark:text-accent-dark bg-ink/5 dark:bg-white/10'
                                     : 'text-gray dark:text-gray-dark hover:text-ink dark:hover:text-ink-dark hover:bg-ink/5 dark:hover:bg-white/10'
                                     }`}
                             >
                                 {link.name}
-                            </button>
+                            </a>
                         )
                     })}
                 </div>
@@ -131,7 +124,7 @@ const Navbar = ({ isAuthenticated, setIsAuthenticated }) => {
                 <div className="flex items-center gap-2 sm:gap-3 md:gap-4 flex-shrink-0">
                     <button
                         onClick={toggleTheme}
-                        className="text-gray dark:text-gray-dark hover:text-accent dark:hover:text-accent-dark transition-colors p-2 rounded-md focus:outline-none focus:ring-2 focus:ring-accent/20"
+                        className="text-gray dark:text-gray-dark hover:text-accent-strong dark:hover:text-accent-dark transition-colors p-2 rounded-md focus:outline-none focus:ring-2 focus:ring-accent/20"
                         aria-label="Toggle theme"
                     >
                         {darkMode ? <Sun size={16} className="sm:w-[18px] sm:h-[18px]" /> : <Moon size={16} className="sm:w-[18px] sm:h-[18px]" />}
@@ -142,6 +135,7 @@ const Navbar = ({ isAuthenticated, setIsAuthenticated }) => {
                         onClick={() => setIsOpen(!isOpen)}
                         className="md:hidden text-ink dark:text-ink-dark p-2 rounded-md hover:bg-ink/5 dark:hover:bg-white/5 focus:outline-none focus:ring-2 focus:ring-accent/20"
                         aria-label="Toggle menu"
+                        aria-expanded={isOpen}
                     >
                         {isOpen ? <X size={18} className="sm:w-5 sm:h-5" /> : <Menu size={18} className="sm:w-5 sm:h-5" />}
                     </button>
@@ -159,6 +153,7 @@ const Navbar = ({ isAuthenticated, setIsAuthenticated }) => {
                     >
                         <button
                             onClick={() => setIsOpen(false)}
+                            aria-label="Close menu"
                             className="absolute top-4 right-4 sm:top-6 sm:right-6 md:top-8 md:right-8 text-ink dark:text-ink-dark p-2"
                         >
                             <X size={28} className="sm:w-8 sm:h-8" />
@@ -166,16 +161,17 @@ const Navbar = ({ isAuthenticated, setIsAuthenticated }) => {
 
                         <div className="flex flex-col space-y-5 sm:space-y-6 md:space-y-8 text-center">
                             {navLinks.map((link, index) => (
-                                <motion.button
+                                <motion.a
                                     key={link.name}
                                     initial={{ opacity: 0, y: 20 }}
                                     animate={{ opacity: 1, y: 0 }}
                                     transition={{ delay: index * 0.05 }}
-                                    onClick={() => scrollToSection(link.href)}
-                                    className="font-serif text-2xl sm:text-3xl md:text-4xl text-ink dark:text-ink-dark hover:text-accent dark:hover:text-accent-dark transition-colors"
+                                    href={`/${link.href}`}
+                                    onClick={() => setIsOpen(false)}
+                                    className="font-serif text-2xl sm:text-3xl md:text-4xl text-ink dark:text-ink-dark hover:text-accent-strong dark:hover:text-accent-dark transition-colors"
                                 >
                                     {link.name}
-                                </motion.button>
+                                </motion.a>
                             ))}
                         </div>
                     </motion.div>

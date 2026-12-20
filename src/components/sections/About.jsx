@@ -1,7 +1,5 @@
-import React from 'react';
 import { motion } from 'framer-motion';
 import { ArrowUpRight } from 'lucide-react';
-import SEO from '../SEO';
 import LazyImage from '../LazyImage';
 
 const About = ({ data }) => {
@@ -18,11 +16,7 @@ const About = ({ data }) => {
   }
 
   return (
-    <section id="about" className="py-16 sm:py-24 lg:py-32 relative overflow-hidden transition-colors duration-300">
-      <SEO
-        title="About Me"
-        description={safeData.summary || "Learn more about Syed Muzzamil Ali, a Full Stack Developer. Explore my professional background, skills, and journey."}
-      />
+    <section className="py-16 sm:py-24 lg:py-32 relative overflow-hidden transition-colors duration-300">
       {/* Warm Gradient Background */}
       <div className="absolute inset-0 -z-10">
         <div className="absolute inset-0 bg-gradient-to-t from-[#E6C2A3]/10 via-transparent to-transparent dark:from-[#1e293b]/20" />

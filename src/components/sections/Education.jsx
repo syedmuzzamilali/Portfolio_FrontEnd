@@ -2,7 +2,7 @@ import { motion } from 'framer-motion'
 import { useInView } from 'react-intersection-observer'
 
 const Education = ({ data }) => {
-    const [ref, inView] = useInView({
+    const [ref] = useInView({
         threshold: 0.1,
         triggerOnce: true,
     })

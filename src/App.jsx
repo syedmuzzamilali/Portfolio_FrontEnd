@@ -1,12 +1,12 @@
 import { Routes, Route, useLocation } from 'react-router-dom'
-import { useState, useEffect, lazy, Suspense } from 'react'
+import { useSyncExternalStore, lazy, Suspense } from 'react'
 import Navbar from './components/Navbar'
 import Footer from './components/Footer'
 import Home from './pages/Home'
 import NotFound from './pages/NotFound'
 import { ThemeProvider } from './context/ThemeContext'
 import SEO from './components/SEO'
-import CursorSystem from './components/CursorSystem'
+import { getAdminToken, subscribeToAdminSession } from './services/api'
 import HeroOrbs from './components/HeroOrbs'
 
 // Lazy load admin components to reduce initial bundle size
@@ -22,29 +22,21 @@ const PageLoader = () => (
 )
 
 function App() {
-  const [isAuthenticated, setIsAuthenticated] = useState(false)
+  const token = useSyncExternalStore(subscribeToAdminSession, getAdminToken)
   const location = useLocation()
+  const isAdminRoute = /^\/admin\/?$/.test(location.pathname)
 
-  useEffect(() => {
-    // Check if user is authenticated on app load
-    const token = localStorage.getItem('token')
-    if (token) {
-      setIsAuthenticated(true)
-    }
-  }, [])
-
-  const isAdminRoute = location.pathname.startsWith('/admin')
-
+  const Content = isAdminRoute ? 'div' : 'main'
   return (
     <ThemeProvider>
       <SEO />
       <div className="min-h-screen bg-paper dark:bg-paper-dark text-ink dark:text-ink-dark relative transition-colors duration-300">
 
-        <HeroOrbs />
+        {!isAdminRoute && <HeroOrbs />}
         {!isAdminRoute && (
-          <Navbar isAuthenticated={isAuthenticated} setIsAuthenticated={setIsAuthenticated} />
+          <Navbar />
         )}
-        <main>
+        <Content>
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/work/:id" element={<Suspense fallback={<PageLoader />}><ProjectDetail /></Suspense>} />
@@ -52,17 +44,17 @@ function App() {
               path="/admin"
               element={
                 <Suspense fallback={<PageLoader />}>
-                  {isAuthenticated ? (
-                    <AdminDashboard setIsAuthenticated={setIsAuthenticated} />
+                  {token ? (
+                    <AdminDashboard />
                   ) : (
-                    <AdminLogin setIsAuthenticated={setIsAuthenticated} />
+                    <AdminLogin />
                   )}
                 </Suspense>
               }
             />
             <Route path="*" element={<NotFound />} />
           </Routes>
-        </main>
+        </Content>
         {!isAdminRoute && <Footer />}
       </div>
     </ThemeProvider>

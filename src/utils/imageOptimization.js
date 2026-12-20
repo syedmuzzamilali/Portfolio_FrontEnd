@@ -20,7 +20,6 @@ export const optimizeCloudinaryImage = (url, options = {}) => {
     width = 'auto',
     quality = 'auto',
     format = 'auto',
-    fetchFormat = 'auto',
     crop = 'scale',
     dpr = 'auto',
   } = options;

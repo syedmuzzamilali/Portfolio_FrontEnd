@@ -6,8 +6,7 @@ import { authApi as api } from '../services/api'
 import ImageEditor from './ImageEditor'
 import StickyActionBar from './StickyActionBar'
 
-const AboutManagement = () => {
-  const initialAboutState = {
+const initialAboutState = {
     summary: '',
     professionalBackground: '',
     photo: '',
@@ -27,6 +26,8 @@ const AboutManagement = () => {
     resumes: [],
     isActive: true
   }
+
+const AboutManagement = () => {
   const [aboutData, setAboutData] = useState(initialAboutState)
   const [loading, setLoading] = useState(false)
   const [editing, setEditing] = useState(false)

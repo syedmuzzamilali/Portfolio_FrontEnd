@@ -1,4 +1,4 @@
-import { Github, Linkedin, Mail, Globe, Instagram, Youtube, Facebook } from 'lucide-react'
+import { Github, Linkedin, Globe, Instagram, Youtube, Facebook } from 'lucide-react'
 import { useState, useEffect } from 'react'
 import { normalizeSocial } from '../utils/social'
 
@@ -19,7 +19,6 @@ const Footer = () => {
 
   const about = getCentralData();
   const social = normalizeSocial(about.socialLinks || about.social);
-  const contactEmail = about.email;
   const contactLocation = about.location || "Hyderabad, India";
 
   useEffect(() => {

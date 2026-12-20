@@ -1,10 +1,9 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { 
-  Search, RefreshCw, Mail, Trash2, Calendar, User, MessageSquare, X, Send, Plus, 
-  CheckCircle, AlertCircle, Loader2, History, RotateCcw, Clock, CheckCheck, XCircle, 
-  Paperclip, File, FileText, Image, Music, Video, ChevronLeft, MoreVertical, Archive,
-  Inbox, SendHorizontal, Settings, Eye, EyeOff
+import {
+  Search, RefreshCw, Trash2, MessageSquare, X, Send, Plus, Loader2, History, RotateCcw,
+  Clock, CheckCheck, XCircle, Paperclip, File, FileText, Image, Music, Video, ChevronLeft,
+  Inbox, SendHorizontal
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { authApi as api } from '../services/api'
@@ -29,7 +28,11 @@ const MessagesApp = () => {
   // Filters & search
   const [searchTerm, setSearchTerm] = useState('')
   const [activeView, setActiveView] = useState('inbox') // 'inbox', 'sent', 'all'
-  const [filterUnread, setFilterUnread] = useState(false)
+  const [page, setPage] = useState(1)
+  const [pagination, setPagination] = useState({ pages: 0 })
+  const [unreadCount, setUnreadCount] = useState(0)
+  const inboxRequest = useRef(0)
+  const threadRequest = useRef(0)
   
   // Sync state
   const [isWatching, setIsWatching] = useState(false)
@@ -48,29 +51,14 @@ const MessagesApp = () => {
   const [showSidebar, setShowSidebar] = useState(true)
   
   // Email config
-  const [emailConfigured, setEmailConfigured] = useState(true)
+  const [emailConfigured, setEmailConfigured] = useState(false)
 
   // Fetch conversations on mount
   useEffect(() => {
-    fetchConversations()
     fetchSentEmails()
     checkEmailConfig()
     checkWatchStatus()
   }, [])
-
-  // Auto-refresh every 10 seconds when watching
-  useEffect(() => {
-    let interval
-    if (isWatching) {
-      interval = setInterval(() => {
-        fetchConversations(true)
-        if (selectedConversation) {
-          fetchMessages(selectedConversation._id, true)
-        }
-      }, 10000)
-    }
-    return () => clearInterval(interval)
-  }, [isWatching, selectedConversation])
 
   // Scroll to bottom when messages change
   useEffect(() => {
@@ -80,7 +68,8 @@ const MessagesApp = () => {
   // Focus input when conversation selected
   useEffect(() => {
     if (selectedConversation) {
-      setTimeout(() => messageInputRef.current?.focus(), 100)
+      const timer = setTimeout(() => messageInputRef.current?.focus(), 100)
+      return () => clearTimeout(timer)
     }
   }, [selectedConversation])
 
@@ -102,39 +91,57 @@ const MessagesApp = () => {
     }
   }
 
-  const fetchConversations = async (silent = false) => {
+  const fetchConversations = useCallback(async (silent = false) => {
+    const request = ++inboxRequest.current
     try {
       if (!silent) setLoading(true)
-      const res = await api.get('/contact')
+      const res = await api.get('/contact', { params: { page, search: searchTerm, limit: 20 } })
+      if (request !== inboxRequest.current) return
       setConversations(res.data.contacts || [])
-      
-      // Update selected conversation if it exists
-      if (selectedConversation) {
-        const updated = res.data.contacts.find(c => c._id === selectedConversation._id)
-        if (updated) {
-          setSelectedConversation(updated)
-        }
-      }
-    } catch (e) {
-      if (!silent) toast.error('Failed to load conversations')
+      setPagination(res.data.pagination)
+      setUnreadCount(res.data.unread)
+      if (page > Math.max(1, res.data.pagination.pages)) setPage(Math.max(1, res.data.pagination.pages))
+    } catch {
+      if (!silent && request === inboxRequest.current) toast.error('Failed to load conversations')
     } finally {
-      setLoading(false)
+      if (request === inboxRequest.current) setLoading(false)
     }
-  }
+  }, [page, searchTerm])
 
-  const fetchMessages = async (contactId, silent = false) => {
+  const fetchMessages = useCallback(async (contactId, silent = false) => {
+    const request = ++threadRequest.current
     try {
       if (!silent) setLoadingMessages(true)
       const res = await api.get(`/contact/${contactId}/thread`)
-      setMessages(res.data.thread || [])
-    } catch (e) {
-      if (!silent) toast.error('Failed to load messages')
+      if (request === threadRequest.current) setMessages(res.data.thread || [])
+    } catch {
+      if (!silent && request === threadRequest.current) toast.error('Failed to load messages')
     } finally {
-      setLoadingMessages(false)
+      if (request === threadRequest.current) setLoadingMessages(false)
     }
-  }
+  }, [])
 
-  const fetchSentEmails = async (silent = false) => {
+  useEffect(() => {
+    const timer = setTimeout(() => fetchConversations(), 250)
+    return () => {
+      clearTimeout(timer)
+      // Ignore a response for the page or search term we just left.
+      inboxRequest.current = inboxRequest.current + 1
+    }
+  }, [fetchConversations])
+
+  const selectedId = selectedConversation?._id
+  useEffect(() => {
+    if (!isWatching) return
+    const timer = setInterval(() => {
+      if (document.hidden) return
+      fetchConversations(true)
+      if (selectedId) fetchMessages(selectedId, true)
+    }, 30000)
+    return () => clearInterval(timer)
+  }, [fetchConversations, fetchMessages, isWatching, selectedId])
+
+  const fetchSentEmails = async () => {
     try {
       const res = await api.get('/contact/sent')
       setSentEmails(res.data.sentEmails || [])
@@ -160,7 +167,8 @@ const MessagesApp = () => {
         setConversations(prev => prev.map(c => 
           c._id === conversation._id ? { ...c, isRead: true } : c
         ))
-        setSelectedConversation(prev => prev ? { ...prev, isRead: true } : prev)
+        setSelectedConversation(prev => prev?._id === conversation._id ? { ...prev, isRead: true } : prev)
+        setUnreadCount(count => Math.max(0, count - 1))
       } catch (e) {
         console.error('Failed to mark as read:', e)
       }
@@ -185,7 +193,7 @@ const MessagesApp = () => {
       await Promise.all([
         fetchMessages(selectedConversation._id, true),
         fetchConversations(true),
-        fetchSentEmails(true)
+        fetchSentEmails()
       ])
     } catch (e) {
       toast.error('Failed to send reply')
@@ -205,7 +213,7 @@ const MessagesApp = () => {
       await api.post('/contact/compose', composeData)
       setShowCompose(false)
       setComposeData({ to: '', subject: '', message: '' })
-      await fetchSentEmails(true)
+      await fetchSentEmails()
     } catch (e) {
       toast.error(e.response?.data?.message || 'Failed to send email')
     } finally {
@@ -232,7 +240,7 @@ const MessagesApp = () => {
   const retrySentEmail = async (id) => {
     try {
       await api.post(`/contact/sent/${id}/retry`)
-      await fetchSentEmails(true)
+      await fetchSentEmails()
     } catch (e) {
       toast.error('Retry failed')
     }
@@ -316,14 +324,6 @@ const MessagesApp = () => {
     return <File className="w-4 h-4" />
   }
 
-  const formatFileSize = (bytes) => {
-    if (!bytes) return '0 B'
-    const k = 1024
-    const sizes = ['B', 'KB', 'MB']
-    const i = Math.floor(Math.log(bytes) / Math.log(k))
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i]
-  }
-
   const formatTime = (date) => {
     const d = new Date(date)
     const now = new Date()
@@ -342,18 +342,6 @@ const MessagesApp = () => {
       hour: '2-digit', minute: '2-digit'
     })
   }
-
-  // Filter conversations
-  const filteredConversations = conversations.filter(c => {
-    const matchesSearch = !searchTerm || 
-      c.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      c.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      c.subject?.toLowerCase().includes(searchTerm.toLowerCase())
-    const matchesUnread = !filterUnread || !c.isRead
-    return matchesSearch && matchesUnread
-  })
-
-  const unreadCount = conversations.filter(c => !c.isRead).length
 
   return (
     <div className="h-[calc(100vh-100px)] min-h-[600px] flex rounded-2xl overflow-hidden border border-ink/10 dark:border-ink-dark/10 bg-white/60 dark:bg-surface-dark/60 backdrop-blur-sm">
@@ -395,7 +383,7 @@ const MessagesApp = () => {
             <input
               type="text"
               value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
+              onChange={(e) => { setSearchTerm(e.target.value); setPage(1) }}
               placeholder="Search conversations..."
               className="w-full pl-9 pr-4 py-2 bg-ink/5 dark:bg-white/5 border-0 rounded-lg text-sm text-ink dark:text-ink-dark focus:ring-2 focus:ring-accent/30 dark:focus:ring-accent-dark/30 focus:bg-white dark:focus:bg-surface-dark transition-all"
             />
@@ -429,13 +417,13 @@ const MessagesApp = () => {
               <Loader2 className="w-6 h-6 animate-spin text-ink/30" />
             </div>
           ) : activeView === 'inbox' ? (
-            filteredConversations.length === 0 ? (
+            conversations.length === 0 ? (
               <div className="p-8 text-center text-ink/40 dark:text-ink-dark/40">
                 <Inbox className="w-12 h-12 mx-auto mb-2 opacity-30" />
                 <p className="text-sm">No conversations yet</p>
               </div>
             ) : (
-              filteredConversations.map(conv => (
+              conversations.map(conv => (
                 <div
                   key={conv._id}
                   onClick={() => selectConversation(conv)}
@@ -518,10 +506,17 @@ const MessagesApp = () => {
               ))
             )
           )}
-        </div>
+          {activeView === 'inbox' && pagination.pages > 1 && (
+          <nav aria-label="Inbox pages" className="flex items-center justify-between gap-2 border-t border-ink/10 p-3 text-sm dark:border-white/10">
+            <button type="button" disabled={page <= 1 || loading} onClick={() => setPage(page - 1)}>Previous</button>
+            <span>Page {page} of {pagination.pages}</span>
+            <button type="button" disabled={page >= pagination.pages || loading} onClick={() => setPage(page + 1)}>Next</button>
+          </nav>
+        )}
+      </div>
 
         {/* Sidebar Footer */}
-        <div className="p-3 border-t border-ink/10 flex items-center justify-between text-xs text-ink/50">
+        {emailConfigured && <div className="p-3 border-t border-ink/10 flex items-center justify-between text-xs text-ink/50">
           <button
             onClick={toggleWatch}
             className={`flex items-center gap-1 px-2 py-1 rounded transition-all ${
@@ -537,7 +532,7 @@ const MessagesApp = () => {
           >
             <History className="w-3 h-3" /> Full Sync
           </button>
-        </div>
+        </div>}
       </div>
 
       {/* Main Content - Chat View */}

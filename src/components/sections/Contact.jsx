@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { useInView } from 'react-intersection-observer'
 import { Mail, Phone, MapPin, Send, MessageCircle, Github, Linkedin, Globe, Instagram, Youtube, Facebook } from 'lucide-react'
@@ -6,7 +6,6 @@ import { normalizeSocial } from '../../utils/social'
 import { useForm } from 'react-hook-form'
 import toast from 'react-hot-toast'
 import { api } from '../../services/api'
-import SEO from '../SEO'
 
 // Custom X (formerly Twitter) icon component
 const XIcon = (props) => (
@@ -22,14 +21,6 @@ const Contact = ({ data }) => {
     })
 
     const [isSubmitting, setIsSubmitting] = useState(false)
-    const [siteSettings, setSiteSettings] = useState(window.__SITE_SETTINGS__ || {})
-
-    useEffect(() => {
-        const onUpdate = (e) => setSiteSettings(window.__SITE_SETTINGS__ || e?.detail || {})
-        window.addEventListener('site-settings-updated', onUpdate)
-        return () => window.removeEventListener('site-settings-updated', onUpdate)
-    }, [])
-
     const {
         register,
         handleSubmit,
@@ -78,10 +69,7 @@ const Contact = ({ data }) => {
     }
 
     return (
-        <section id="contact" ref={ref} className="py-16 sm:py-24 lg:py-32 relative overflow-hidden transition-colors duration-300">
-            <SEO
-                description="Get in touch with Syed Muzzamil Ali for project inquiries or collaboration."
-            />
+        <section ref={ref} className="py-16 sm:py-24 lg:py-32 relative overflow-hidden transition-colors duration-300">
             {/* Warm Gradient Background */}
             <div className="absolute inset-0 -z-10">
                 <div className="absolute inset-0 bg-gradient-to-t from-[#E6C2A3]/15 via-transparent to-transparent dark:from-[#1e293b]/30" />

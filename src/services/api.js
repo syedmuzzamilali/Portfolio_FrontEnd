@@ -1,47 +1,38 @@
 import axios from 'axios'
 
-// Base URL configuration
-// Default to '/api/v1' to match backend mount; can be overridden via VITE_API_BASE_URL
-const BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api/v1'
+const baseURL = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/$/, '')
+const publicApi = axios.create({ baseURL })
+const authApi = axios.create({ baseURL })
+const sessionKey = 'portfolio-admin-session'
+const sessionEvent = 'portfolio-admin-session-changed'
 
-// Public API instance - No authentication required
-const publicApi = axios.create({
-  baseURL: BASE_URL,
+export const getAdminToken = () => sessionStorage.getItem(sessionKey)
+export function setAdminToken(token) {
+  if (token) sessionStorage.setItem(sessionKey, token)
+  else sessionStorage.removeItem(sessionKey)
+  localStorage.removeItem('token')
+  window.dispatchEvent(new Event(sessionEvent))
+}
+
+export function subscribeToAdminSession(callback) {
+  window.addEventListener(sessionEvent, callback)
+  return () => window.removeEventListener(sessionEvent, callback)
+}
+
+authApi.interceptors.request.use(config => {
+  const token = getAdminToken()
+  if (token) config.headers.Authorization = `Bearer ${token}`
+  return config
 })
 
-// Authenticated API instance - Requires authentication token
-const authApi = axios.create({
-  baseURL: BASE_URL,
+authApi.interceptors.response.use(response => response, error => {
+  // A response for a previous session must not clear a newer session.
+  const token = getAdminToken()
+  if (error.response?.status === 401 && token && error.config?.headers?.Authorization === `Bearer ${token}`) {
+    setAdminToken(null)
+  }
+  return Promise.reject(error)
 })
 
-// Request interceptor for authenticated API only
-authApi.interceptors.request.use(
-  (config) => {
-    const token = localStorage.getItem('token')
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`
-    }
-    return config
-  },
-  (error) => {
-    return Promise.reject(error)
-  }
-)
-
-// Response interceptor for authenticated API to handle auth errors
-authApi.interceptors.response.use(
-  (response) => response,
-  (error) => {
-    if (error.response?.status === 401) {
-      localStorage.removeItem('token')
-      window.location.href = '/admin'
-    }
-    return Promise.reject(error)
-  }
-)
-
-// Default export is public API for backward compatibility
 export const api = publicApi
-
-// Named exports for specific use cases
 export { publicApi, authApi }

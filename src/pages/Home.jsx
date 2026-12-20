@@ -1,7 +1,6 @@
-import { useState, useEffect, Suspense, lazy } from 'react'
-import { motion } from 'framer-motion'
+import { useState, useEffect, useRef, Suspense, lazy } from 'react'
+import { useLocation } from 'react-router-dom'
 import { api } from '../services/api'
-import { normalizeSocial } from '../utils/social'
 import ErrorBoundary from '../components/ErrorBoundary'
 import SEO from '../components/SEO'
 import LazySection from '../components/LazySection'
@@ -18,6 +17,8 @@ const Experience = lazy(() => import('../components/sections/Experience'))
 const GithubSection = lazy(() => import('../components/GithubSection'))
 
 const Home = () => {
+    const { hash, key } = useLocation()
+    const lastScroll = useRef(null)
     const [portfolioData, setPortfolioData] = useState({
         hero: null,
         about: {},
@@ -55,6 +56,15 @@ const Home = () => {
         return () => { active = false }
     }, [])
 
+    useEffect(() => {
+        if (!hash || lastScroll.current === key) return
+        const section = document.getElementById(hash.slice(1))
+        if (section) {
+            lastScroll.current = key
+            section.scrollIntoView()
+        }
+    }, [hash, key, portfolioData])
+
     return (
         <div className="pt-16">
             {/* Hero Section */}
@@ -63,12 +73,12 @@ const Home = () => {
                     title={portfolioData.hero?.title}
                     description={portfolioData.hero?.subtitle}
                 />
-                <Hero data={portfolioData.hero} />
+                <Hero data={portfolioData.hero} about={portfolioData.about} hasProjects={portfolioData.projects.length > 0} />
             </section>
 
             {/* Projects Section (render only if projects exist) */}
             {portfolioData.projects && portfolioData.projects.length > 0 && (
-                <section id="projects">
+                <section id="projects" className="scroll-mt-24">
                     <LazySection minHeight="80vh">
                         <Suspense fallback={<div className="py-16 flex items-center justify-center"><div className="animate-spin rounded-full h-6 w-6 sm:h-8 sm:w-8 border-b-2 border-ink dark:border-ink-dark"></div></div>}>
                             <Projects data={portfolioData.projects} skills={portfolioData.skills} />
@@ -151,7 +161,7 @@ const Home = () => {
             )}
 
             {/* Contact Section */}
-            <section id="contact">
+            <section id="contact" className="scroll-mt-24">
                 <LazySection>
                     <Suspense fallback={<div className="py-16 flex items-center justify-center"><div className="animate-spin rounded-full h-6 w-6 sm:h-8 sm:w-8 border-b-2 border-ink dark:border-ink-dark"></div></div>}>
                         <Contact data={portfolioData.about} />

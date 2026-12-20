@@ -9,9 +9,7 @@ export default defineConfig({
     port: 3000,
     proxy: {
       '/api': {
-        target: (process.env.VITE_API_BASE_URL && process.env.VITE_API_BASE_URL.startsWith('http'))
-          ? process.env.VITE_API_BASE_URL
-          : 'http://localhost:5000',
+        target: process.env.API_PROXY_TARGET || 'http://127.0.0.1:5000',
         changeOrigin: true,
         secure: false,
         rewrite: (path) => path.replace(/^\/api(?!\/v1)/, '/api/v1')

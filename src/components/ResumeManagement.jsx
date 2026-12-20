@@ -89,14 +89,15 @@ const ResumeManagement = () => {
         formData.append('type', 'resume')
         formData.append('description', `Uploaded on ${new Date().toLocaleDateString()}`)
 
-        const response = await api.post('/upload/resume', formData, {
+        const response = await api.post('/resumes/upload', formData, {
           onUploadProgress: (progressEvent) => {
+            if (!progressEvent.total) return
             const progress = Math.round((progressEvent.loaded * 100) / progressEvent.total)
             setUploadProgress(progress)
           }
         })
 
-        toast.success(`Resume "${response.data.title}" uploaded successfully`)
+        toast.success(`Resume "${response.data.resume.title}" uploaded successfully`)
       }
 
       fetchResumes()
@@ -142,7 +143,7 @@ const ResumeManagement = () => {
     setEditingResume(resume)
     setFormData({
       title: resume.title,
-      type: resume.type,
+      type: resume.type || 'resume',
       description: resume.description || '',
       version: resume.version || '',
       isActive: resume.isActive !== false,
@@ -178,24 +179,13 @@ const ResumeManagement = () => {
     }
   }
 
-  const handleDownload = async (resume) => {
-    try {
-      const response = await api.get(`/resumes/${resume._id}/download`, {
-        responseType: 'blob'
-      })
-
-      const url = window.URL.createObjectURL(new Blob([response.data]))
-      const link = document.createElement('a')
-      link.href = url
-      link.setAttribute('download', `${resume.title}.${resume.fileExtension}`)
-      document.body.appendChild(link)
-      link.click()
-      link.remove()
-      window.URL.revokeObjectURL(url)
-    } catch (error) {
-      console.error('Download error:', error)
-      toast.error('Failed to download resume')
+  const handleDownload = (resume) => {
+    if (!/^https?:\/\//i.test(resume.url || '')) {
+      toast.error('This resume has no downloadable file')
+      return
     }
+    const url = resume.isActive === false ? resume.url : `${api.defaults.baseURL}/resumes/${resume._id}/download`
+    window.open(url, '_blank', 'noopener,noreferrer')
   }
 
   const resetForm = () => {
@@ -239,11 +229,11 @@ const ResumeManagement = () => {
 
   const filteredResumes = resumes.filter(resume => {
     const matchesSearch = !searchTerm ||
-      resume.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (resume.title || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
       resume.description?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       resume.tags?.some(tag => tag.toLowerCase().includes(searchTerm.toLowerCase()))
 
-    const matchesType = selectedType === 'all' || resume.type === selectedType
+    const matchesType = selectedType === 'all' || (resume.type || 'resume') === selectedType
 
     return matchesSearch && matchesType
   })
@@ -266,7 +256,7 @@ const ResumeManagement = () => {
   }
 
   const formatFileSize = (bytes) => {
-    if (bytes === 0) return '0 Bytes'
+    if (!Number.isFinite(bytes) || bytes <= 0) return 'Size unavailable'
     const k = 1024
     const sizes = ['Bytes', 'KB', 'MB', 'GB']
     const i = Math.floor(Math.log(bytes) / Math.log(k))
@@ -519,7 +509,7 @@ const ResumeManagement = () => {
                       <div className="text-2xl">{getFileIcon(resume.mimeType)}</div>
                       <div>
                         <h4 className="text-lg font-semibold text-gray-900 dark:text-white flex items-center gap-2">
-                          {resume.title}
+                          {resume.title || 'Untitled resume'}
                           {resume.isDefault && (
                             <span className="px-2 py-1 text-xs bg-yellow-100 dark:bg-yellow-900 text-yellow-800 dark:text-yellow-200 rounded-md flex items-center gap-1">
                               <Star className="w-3 h-3" />
@@ -529,7 +519,7 @@ const ResumeManagement = () => {
                         </h4>
                         <div className="flex items-center gap-4 text-sm text-gray-500 dark:text-gray-400">
                           <span className={`px-2 py-1 text-xs rounded-md ${getTypeColor(resume.type)}`}>
-                            {resume.type === 'cover-letter' ? 'Cover Letter' : resume.type.charAt(0).toUpperCase() + resume.type.slice(1)}
+                            {resume.type === 'cover-letter' ? 'Cover Letter' : (resume.type || 'resume').replace(/^./, letter => letter.toUpperCase())}
                           </span>
                           <span>{formatFileSize(resume.size)}</span>
                           <span>{resume.fileExtension?.toUpperCase() || 'FILE'}</span>
@@ -580,7 +570,8 @@ const ResumeManagement = () => {
                       <Download className="w-4 h-4" />
                     </button>
                     <button
-                      onClick={() => window.open(resume.url, '_blank')}
+                      onClick={() => window.open(resume.url, '_blank', 'noopener,noreferrer')}
+                      disabled={!/^https?:\/\//i.test(resume.url || '')}
                       className="p-2 text-gray-600 dark:text-gray-400 hover:text-green-600 dark:hover:text-green-400 transition-colors"
                       title="View resume"
                     >

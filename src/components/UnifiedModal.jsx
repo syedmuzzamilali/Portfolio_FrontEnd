@@ -1,28 +1,29 @@
-import React, { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ExternalLink, Github, Calendar, Code, Award, FileText, Image, Play, ChevronDown, X, ArrowUpRight, Download, Link, FolderOpen } from 'lucide-react';
+import { ExternalLink, Github, Calendar, FileText, X, Download, Link, FolderOpen } from 'lucide-react';
 import TechnologyIcon from './TechnologyIcon';
 import { api } from '../services/api';
+import ProjectPreview from './ProjectPreview';
+import { projectLinks } from '../utils/helpers';
 
 const UnifiedModal = ({
   data,
   type,
-  mode,
   isOpen,
   onClose,
-  linkedItems = [],
-  websitePreviews = {},
+  startLivePreview = false,
   className = ''
 }) => {
   const [freshProject, setFreshProject] = useState(null);
   const scrollRef = useRef(null);
 
+  const projectId = data?._id;
   useEffect(() => {
     let cancelled = false;
     async function fetchLatest() {
-      if (!isOpen || !data || type !== 'project' || !data._id) return;
+      if (!isOpen || type !== 'project' || !projectId) return;
       try {
-        const res = await api.get(`/projects/${data._id}`);
+        const res = await api.get(`/projects/${projectId}`);
         if (!cancelled) setFreshProject(res?.data?.project || null);
       } catch (_) {
         if (!cancelled) setFreshProject(null);
@@ -30,7 +31,7 @@ const UnifiedModal = ({
     }
     fetchLatest();
     return () => { cancelled = true };
-  }, [isOpen, data?._id, type]);
+  }, [isOpen, projectId, type]);
 
   if (!isOpen || !data) return null;
 
@@ -55,14 +56,10 @@ const UnifiedModal = ({
     return s || e
   })()
 
+  const repoLinks = projectLinks(data.githubUrls, data.githubUrl);
+
   const getImageSource = () => {
-    if (type === 'project') {
-      const preview = websitePreviews[data._id];
-      const shots = (freshProject && freshProject.screenshots) || data.screenshots;
-      if (shots && shots.length > 0) return { type: 'custom', url: shots[0], alt: data.title };
-      if (preview && preview.url) return { type: 'screenshot', url: preview.url, alt: data.title };
-      return { type: 'fallback', url: null, alt: 'No preview' };
-    } else if (type === 'certificate') {
+    if (type === 'certificate') {
       if (data.certificateFile?.previewUrl || data.certificateFile?.originalUrl) return { type: 'image', url: data.certificateFile.previewUrl || data.certificateFile.originalUrl, alt: data.title };
       if (data.certificateUrl) return { type: 'image', url: data.certificateUrl, alt: data.title };
       return { type: 'fallback', url: null, alt: 'No preview' };
@@ -102,6 +99,7 @@ const UnifiedModal = ({
           >
             {/* Close Button */}
             <button
+              aria-label="Close project details"
               onClick={onClose}
               className="absolute top-6 right-6 z-50 p-3 bg-paper dark:bg-surface-dark text-ink dark:text-ink-dark hover:bg-accent dark:hover:bg-accent-dark hover:text-paper dark:hover:text-paper-dark transition-colors rounded-full shadow-lg border border-ink/5 dark:border-ink-dark/10"
             >
@@ -109,53 +107,18 @@ const UnifiedModal = ({
             </button>
 
             <div className="overflow-y-auto h-full" ref={scrollRef}>
-              {/* Image Section */}
-              <div className="relative h-[60vh] min-h-[400px] bg-gray/5 dark:bg-paper-dark">
-                {imageSource.url ? (
-                  <img
-                    src={imageSource.url}
-                    alt={imageSource.alt}
-                    className="w-full h-full object-cover object-top"
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center">
-                    <span className="text-6xl opacity-20 grayscale">
-                      {type === 'project' ? '💻' : '🏆'}
-                    </span>
-                  </div>
-                )}
-
-                {/* Overlay Links - Show ALL GitHub and Live URLs */}
-                <div className="absolute bottom-0 left-0 right-0 p-8 bg-gradient-to-t from-ink/90 to-transparent flex flex-wrap justify-center gap-4 pt-20">
-                  {type === 'project' && <a href={`/work/${data._id}`} className="flex items-center px-6 py-3 bg-paper text-ink rounded-full text-sm font-bold shadow-lg">View case study</a>}
-                  {/* Show all live URLs */}
-                  {type === 'project' && (data.liveUrls?.length > 0 ? data.liveUrls : (data.liveUrl ? [data.liveUrl] : [])).map((url, idx) => (
-                    <a
-                      key={`live-${idx}`}
-                      href={url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center gap-2 px-6 py-3 bg-paper dark:bg-paper-dark text-ink dark:text-ink-dark rounded-full hover:bg-accent dark:hover:bg-accent-dark hover:text-paper dark:hover:text-paper-dark transition-all duration-300 text-xs font-bold uppercase tracking-widest shadow-lg hover:scale-105"
-                    >
-                      <ArrowUpRight className="w-4 h-4" />
-                      <span>{data.liveUrls?.length > 1 ? `Demo ${idx + 1}` : 'Live Demo'}</span>
-                    </a>
-                  ))}
-                  {/* Show all GitHub URLs */}
-                  {type === 'project' && (data.githubUrls?.length > 0 ? data.githubUrls : (data.githubUrl ? [data.githubUrl] : [])).map((url, idx) => (
-                    <a
-                      key={`github-${idx}`}
-                      href={url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center gap-2 px-6 py-3 bg-ink/50 backdrop-blur-md text-paper border border-paper/20 rounded-full hover:bg-ink transition-all duration-300 text-xs font-bold uppercase tracking-widest shadow-lg hover:scale-105"
-                    >
-                      <Github className="w-4 h-4" />
-                      <span>{(data.githubUrls?.length > 1 || (data.githubUrl && data.githubUrls?.length > 0)) ? `Repo ${idx + 1}` : 'GitHub'}</span>
-                    </a>
-                  ))}
+              {type === 'project' ? (
+                <div className="space-y-4 px-4 pb-0 pt-20 sm:px-8">
+                  <ProjectPreview key={data._id} project={freshProject?._id === data._id ? freshProject : data} startLive={startLivePreview} />
+                  <a href={`/work/${data._id}`} className="inline-flex rounded-md px-2 py-1 text-sm font-semibold underline underline-offset-4">
+                    View case study
+                  </a>
                 </div>
-              </div>
+              ) : (
+                <div className="relative h-[60vh] min-h-[400px] bg-gray/5 dark:bg-paper-dark">
+                  {imageSource.url && <img src={imageSource.url} alt={imageSource.alt} className="h-full w-full object-cover object-top" />}
+                </div>
+              )}
 
               {/* Content Section */}
               <div className="p-12 max-w-4xl mx-auto space-y-12 pb-24">
@@ -214,8 +177,7 @@ const UnifiedModal = ({
 
                 {/* Links & Resources Section - Dedicated section for all URLs */}
                 {type === 'project' && (
-                  ((data.githubUrls?.length > 0 || data.githubUrl) || 
-                   (data.liveUrls?.length > 0 || data.liveUrl) ||
+                  (repoLinks.length > 0 ||
                    (freshProject?.files || data.files)?.length > 0) && (
                   <div className="border-t border-ink/10 dark:border-ink-dark/10 pt-8">
                     <h3 className="font-sans text-xs font-bold uppercase tracking-widest text-accent dark:text-accent-dark mb-6 text-center flex items-center justify-center gap-2">
@@ -224,49 +186,15 @@ const UnifiedModal = ({
                     </h3>
                     
                     <div className="space-y-6">
-                      {/* Live URLs */}
-                      {(data.liveUrls?.length > 0 || data.liveUrl) && (
-                        <div>
-                          <h4 className="text-xs font-semibold text-ink/60 dark:text-ink-dark/60 uppercase tracking-wide mb-3 flex items-center gap-2">
-                            <ExternalLink className="w-3 h-3" />
-                            Live Demos
-                          </h4>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            {(data.liveUrls?.length > 0 ? data.liveUrls : (data.liveUrl ? [data.liveUrl] : [])).map((url, idx) => (
-                              <motion.a
-                                key={`live-link-${idx}`}
-                                href={url}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                initial={{ opacity: 0, x: -10 }}
-                                animate={{ opacity: 1, x: 0 }}
-                                transition={{ delay: idx * 0.05 }}
-                                className="flex items-center gap-3 p-3 bg-paper dark:bg-surface-dark border border-ink/10 dark:border-ink-dark/10 rounded-lg hover:shadow-md dark:hover:shadow-medium-dark hover:border-accent/30 dark:hover:border-accent-dark/30 transition-all group"
-                              >
-                                <div className="p-2 bg-accent/10 dark:bg-accent-dark/10 rounded-lg group-hover:bg-accent dark:group-hover:bg-accent-dark transition-colors">
-                                  <ArrowUpRight className="w-4 h-4 text-accent dark:text-accent-dark group-hover:text-paper dark:group-hover:text-paper-dark" />
-                                </div>
-                                <div className="min-w-0 flex-1">
-                                  <p className="font-medium text-ink dark:text-ink-dark text-sm group-hover:text-accent dark:group-hover:text-accent-dark transition-colors">
-                                    {data.liveUrls?.length > 1 ? `Live Demo ${idx + 1}` : 'Live Demo'}
-                                  </p>
-                                  <p className="text-xs text-ink/50 dark:text-ink-dark/50 truncate">{url}</p>
-                                </div>
-                              </motion.a>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-
                       {/* GitHub URLs */}
-                      {(data.githubUrls?.length > 0 || data.githubUrl) && (
+                      {repoLinks.length > 0 && (
                         <div>
                           <h4 className="text-xs font-semibold text-ink/60 dark:text-ink-dark/60 uppercase tracking-wide mb-3 flex items-center gap-2">
                             <Github className="w-3 h-3" />
                             Source Code
                           </h4>
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            {(data.githubUrls?.length > 0 ? data.githubUrls : (data.githubUrl ? [data.githubUrl] : [])).map((url, idx) => {
+                            {repoLinks.map((url, idx) => {
                               // Extract repo name from URL
                               const repoName = url.split('/').slice(-2).join('/').replace('.git', '');
                               return (

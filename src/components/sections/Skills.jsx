@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react'
+import { useMemo } from 'react'
 import { motion } from 'framer-motion'
 import { useInView } from 'react-intersection-observer'
 import { Code2, Database, Brain, Palette, Server, Cloud, Smartphone, GitBranch, Zap, Package } from 'lucide-react'
@@ -108,7 +108,7 @@ const Skills = ({ data }) => {
                         }
                     }}
                 >
-                    {categories.map((category, catIndex) => {
+                    {categories.map((category) => {
                         const skills = groupedSkills[category]
                         const spanClass = getGridSpan(skills.length)
 

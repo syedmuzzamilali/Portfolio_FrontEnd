@@ -4,6 +4,36 @@ import { Github, ExternalLink, Star, GitFork, Calendar, MapPin, Link as LinkIcon
 import { api } from '../services/api'
 import { normalizeSocial } from '../utils/social'
 
+// derive username from central about.socialLinks if not provided
+const getUsernameFromUrl = (url) => {
+  if (!url) return null
+  try {
+    const u = new URL(url)
+    const parts = u.pathname.split('/').filter(Boolean)
+    return parts.length ? parts[0] : null
+  } catch {
+    // not a URL — assume it's already a username
+    return url
+  }
+}
+
+const deriveGithubUsername = (username, about) => {
+  if (username) return getUsernameFromUrl(username)
+  // try passed about prop first
+  if (about) {
+    const social = normalizeSocial(about.socialLinks || about.social || about)
+    const gh = social.github || social.gh || social['github.com'] || social['git']
+    if (gh) return getUsernameFromUrl(gh)
+  }
+  // try global about data
+  const globalAbout = (typeof window !== 'undefined' && window.__PORTFOLIO_DATA?.about) || {}
+  const social = normalizeSocial(globalAbout.socialLinks || globalAbout.social || globalAbout)
+  const gh = social.github || social.gh || social['github.com'] || social['git']
+  if (gh) return getUsernameFromUrl(gh)
+  return null
+}
+
+
 const GithubSection = ({ username, about }) => {
   const [profile, setProfile] = useState(null)
   const [repos, setRepos] = useState([])
@@ -11,48 +41,20 @@ const GithubSection = ({ username, about }) => {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
-  // derive username from central about.socialLinks if not provided
-  const getUsernameFromUrl = (url) => {
-    if (!url) return null
-    try {
-      const u = new URL(url)
-      const parts = u.pathname.split('/').filter(Boolean)
-      return parts.length ? parts[0] : null
-    } catch {
-      // not a URL — assume it's already a username
-      return url
-    }
-  }
-
-  const deriveGithubUsername = () => {
-    if (username) return getUsernameFromUrl(username)
-    // try passed about prop first
-    if (about) {
-      const social = normalizeSocial(about.socialLinks || about.social || about)
-      const gh = social.github || social.gh || social['github.com'] || social['git']
-      if (gh) return getUsernameFromUrl(gh)
-    }
-    // try global about data
-    const globalAbout = (typeof window !== 'undefined' && window.__PORTFOLIO_DATA?.about) || {}
-    const social = normalizeSocial(globalAbout.socialLinks || globalAbout.social || globalAbout)
-    const gh = social.github || social.gh || social['github.com'] || social['git']
-    if (gh) return getUsernameFromUrl(gh)
-    return null
-  }
-
   useEffect(() => {
     const fetchGithub = async (user) => {
       setLoading(true)
+      setError(null)
       try {
         const [profileRes, reposRes, calendarRes] = await Promise.all([
           api.get(`/github/profile/${user}`),
           api.get(`/github/repos/${user}?per_page=8`),
-          api.get(`/github/contributionCalendar/${user}`)
+          api.get(`/github/contributionCalendar/${user}`).catch(() => null)
         ])
 
         setProfile(profileRes.data.profile)
         setRepos(reposRes.data.repositories || [])
-        setContributions(calendarRes.data.calendar || null)
+        setContributions(calendarRes?.data?.calendar || null)
       } catch (err) {
         console.error('GitHub fetch error:', err)
         setError('Failed to load GitHub data')
@@ -61,7 +63,7 @@ const GithubSection = ({ username, about }) => {
       }
     }
 
-    const user = deriveGithubUsername()
+    const user = deriveGithubUsername(username, about)
     if (!user) {
       setLoading(false)
       setError('GitHub profile not configured')

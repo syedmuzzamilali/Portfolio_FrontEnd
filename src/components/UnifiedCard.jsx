@@ -1,7 +1,6 @@
-import React, { useState } from 'react';
 import { motion, useMotionValue, useTransform } from 'framer-motion';
-import { ExternalLink, Github, Eye, ChevronDown, Code, Award, FileText, Edit, Trash2, EyeOff, ArrowUpRight } from 'lucide-react';
-import TechnologyIcon from './TechnologyIcon';
+import { Github, Edit, Trash2, ArrowUpRight } from 'lucide-react';
+import { projectLinks } from '../utils/helpers';
 import LazyImage from './LazyImage';
 
 const UnifiedCard = ({
@@ -10,15 +9,11 @@ const UnifiedCard = ({
     mode,
     onEdit,
     onDelete,
-    onToggleVisibility,
     onExpand,
-    linkedItems = [],
     className = '',
     config = {},
     activeSkillNames = null,
-    targetHeight = null
 }) => {
-    const [websitePreviews, setWebsitePreviews] = useState({});
 
     // 3D Tilt Effect State
     const x = useMotionValue(0);
@@ -152,10 +147,7 @@ const UnifiedCard = ({
             onClick={handleCardClick}
             onMouseMove={handleMouseMove}
             onMouseLeave={handleMouseLeave}
-            style={{
-                height: targetHeight || 'auto',
-                perspective: 1000
-            }}
+            style={{ perspective: 1000 }}
         >
             <motion.div
                 style={{
@@ -238,7 +230,7 @@ const UnifiedCard = ({
                         {!currentConfig.showActions && (
                             <div className="flex justify-end gap-1 pt-2 border-t border-ink/5 dark:border-ink-dark/5 min-h-[32px] sm:min-h-[40px]">
                                 {/* Live URLs */}
-                                {(data.liveUrls?.length > 0 ? data.liveUrls : (data.liveUrl ? [data.liveUrl] : [])).map((url, idx) => (
+                                {projectLinks(data.liveUrls, data.liveUrl).map((url, idx) => (
                                     <a
                                         key={`live-${idx}`}
                                         href={url}
@@ -252,7 +244,7 @@ const UnifiedCard = ({
                                     </a>
                                 ))}
                                 {/* GitHub URLs */}
-                                {(data.githubUrls?.length > 0 ? data.githubUrls : (data.githubUrl ? [data.githubUrl] : [])).map((url, idx) => (
+                                {projectLinks(data.githubUrls, data.githubUrl).map((url, idx) => (
                                     <a
                                         key={`github-${idx}`}
                                         href={url}
