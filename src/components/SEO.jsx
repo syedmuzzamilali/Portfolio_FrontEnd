@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react'
 import { Helmet } from 'react-helmet-async'
 
+const portfolioUrl = 'https://syedmuzzamilali.tech'
+
 const SEO = ({ title: propTitle, description: propDescription, keywords: propKeywords, image: propImage, type = 'website' }) => {
     const [settings, setSettings] = useState(() => window.__SITE_SETTINGS__)
     useEffect(() => {
@@ -21,8 +23,8 @@ const SEO = ({ title: propTitle, description: propDescription, keywords: propKey
     const keywords = propKeywords || seo?.keywords || 'Syed Muzzamil Ali, Syed Muzammil Ali, Muzammil Ali, Muzzaml Ali, Muzzamil, Muzammil, full stack developer, React developer, Node.js, MongoDB, AWS, portfolio, web developer'
 
     const author = site?.author || 'Syed Muzzamil Ali'
-    const image = propImage || seo?.ogImage || site?.logoUrl || 'https://syedmuzzamilali.me/og-image.jpg'
-    const url = window.location.href
+    const image = propImage || seo?.ogImage || site?.logoUrl
+    const url = `${portfolioUrl}${window.location.pathname}`
 
     // JSON-LD Schema for Person
     const schema = {
@@ -30,7 +32,7 @@ const SEO = ({ title: propTitle, description: propDescription, keywords: propKey
         "@type": "Person",
         "name": "Syed Muzzamil Ali",
         "alternateName": ["Syed Muzammil Ali", "Muzammil Ali", "Muzzaml Ali", "Muzzamil", "Muzammil", "Syed Muzzamil"],
-        "url": "https://syedmuzzamilali.me",
+        "url": portfolioUrl,
         "sameAs": [
             "https://linkedin.com/in/syed-muzzamil-ali",
             "https://github.com/Dev-Muzzamil",
@@ -62,7 +64,7 @@ const SEO = ({ title: propTitle, description: propDescription, keywords: propKey
         "@type": "ProfessionalService",
         "name": "Syed Muzzamil Ali - Full Stack Developer",
         "image": image,
-        "url": "https://syedmuzzamilali.me",
+        "url": portfolioUrl,
         "telephone": "+919966382488",
         "email": "syedmuzzamilali10@gmail.com",
         "address": {

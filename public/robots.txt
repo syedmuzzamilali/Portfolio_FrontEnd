@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://syedmuzzamilali.me/sitemap.xml
+Sitemap: https://syedmuzzamilali.tech/sitemap.xml

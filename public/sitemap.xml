@@ -6,7 +6,7 @@
   
   <!-- Homepage -->
   <url>
-    <loc>https://syedmuzzamilali.me/</loc>
+    <loc>https://syedmuzzamilali.tech/</loc>
     <lastmod>2025-12-05</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
@@ -14,7 +14,7 @@
   
   <!-- Admin Login (low priority, but indexed) -->
   <url>
-    <loc>https://syedmuzzamilali.me/admin</loc>
+    <loc>https://syedmuzzamilali.tech/admin</loc>
     <lastmod>2025-11-21</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.3</priority>

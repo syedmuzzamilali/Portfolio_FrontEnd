@@ -32,7 +32,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     try {
       const host = window.location.hostname || ''
       // Only redirect if host starts with 'www.' and is our domain
-      if (/^www\./i.test(host) && host.endsWith('syedmuzzamilali.me')) {
+      if (host === 'www.syedmuzzamilali.tech') {
         const newHost = host.replace(/^www\./i, '')
         const newUrl = `${window.location.protocol}//${newHost}${window.location.pathname}${window.location.search}${window.location.hash}`
         // Use replace to avoid keeping the www URL in history
